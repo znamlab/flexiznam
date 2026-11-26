@@ -1,15 +1,37 @@
----
+# Structure of an acquisition YAML file used by flexiznam.camp.sync_data
+# (generated automatically by `flexiznam create-yaml` or `flexiznam gui`).
 
 project: <PROJECT>
-mouse: <MOUSE>
-session: <SESSION>
-notes: "optional notes"
-recordings:
-  <RECORDING>:
-    protocol: protocol_name
-    timestamp: [optional, in HHMMSS]
-    notes: [optional]
-    datasets: [optional]
-      <DATASET>: [optional]
-        type: dataset type (scanimage for instance)
-        path: path to the folder containing the dataset
+origin_name: <ORIGIN_NAME>          # Existing parent entity on Flexilims (e.g. mouse name)
+root_folder: /path/to/parent_folder # Local folder containing the top-level child folder
+children:
+  <SESSION_OR_SAMPLE>:
+    type: session                   # 'session', 'recording', 'sample', or 'dataset'
+    genealogy:
+      - <ORIGIN_NAME>
+      - <SESSION_OR_SAMPLE>
+    path: <PROJECT>/<ORIGIN_NAME>/<SESSION_OR_SAMPLE>
+    notes: "optional notes"
+    children:
+      <RECORDING>:
+        type: recording
+        protocol: <PROTOCOL_NAME>
+        recording_type: two_photon  # e.g. two_photon, ephys, behaviour, camera
+        genealogy:
+          - <ORIGIN_NAME>
+          - <SESSION_OR_SAMPLE>
+          - <RECORDING>
+        path: <PROJECT>/<ORIGIN_NAME>/<SESSION_OR_SAMPLE>/<RECORDING>
+        children:
+          <DATASET>:
+            type: dataset
+            dataset_type: scanimage
+            is_raw: "yes"
+            created: "2024-05-13 18:27:58"
+            path: <PROJECT>/<ORIGIN_NAME>/<SESSION_OR_SAMPLE>/<RECORDING>
+            genealogy:
+              - <ORIGIN_NAME>
+              - <SESSION_OR_SAMPLE>
+              - <RECORDING>
+              - <DATASET>
+            extra_attributes: {}

@@ -45,6 +45,46 @@ flexiznam.schema.microscopy\_data module
 ----------------------------------------
 
 .. automodule:: flexiznam.schema.microscopy_data
-  :members:
-  :undoc-members:
-  :show-inheritance:
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+flexiznam.schema.bonsai\_data module
+------------------------------------
+
+.. automodule:: flexiznam.schema.bonsai_data
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+flexiznam.schema.neuropixel\_data module
+----------------------------------------
+
+.. automodule:: flexiznam.schema.neuropixel_data
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+flexiznam.schema.onix\_data module
+----------------------------------
+
+.. automodule:: flexiznam.schema.onix_data
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+flexiznam.schema.sequencing\_data module
+----------------------------------------
+
+.. automodule:: flexiznam.schema.sequencing_data
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+flexiznam.schema.visstim\_data module
+-------------------------------------
+
+.. automodule:: flexiznam.schema.visstim_data
+   :members:
+   :undoc-members:
+   :show-inheritance:

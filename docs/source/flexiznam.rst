@@ -42,5 +42,6 @@ Subpackages
 
   flexiznam.camp
   flexiznam.config
+  flexiznam.gui
   flexiznam.mcms
   flexiznam.schema

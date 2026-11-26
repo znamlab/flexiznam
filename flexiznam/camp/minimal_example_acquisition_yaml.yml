@@ -1,16 +1,17 @@
----
+# Minimal YAML file to seed `flexiznam process-yaml` (which fills in datasets).
 
-# the name of the project. Must exist in flexiznam configuration
 project: "test"
-# name of the mouse as on flexilims (if different than mcms)
-mouse: "PZAH4.1c"
-# session name for flexilims. Is usually SYYYYMMDD but no actual requirement
-session: "S20210513"
-# list of recordings
-recordings:
-  # name of the recording. Must be unique for this session but can be anything.
-  R182758_SphereCylinder:
-    protocol: "SphereCylinder" # protocol type - mandatory
-  # another recording in the same session
-  R193432_Retinotopy:
-    protocol: "Retinotopy" # protocol type
+origin_name: "PZAH4.1c"
+root_folder: "/nemo/lab/znamenskiyp/data/instruments/raw_data/projects/test/PZAH4.1c"
+children:
+  S20210513:
+    type: session
+    children:
+      R182758_SphereCylinder:
+        type: recording
+        protocol: "SphereCylinder"
+        recording_type: "two_photon"
+      R193432_Retinotopy:
+        type: recording
+        protocol: "Retinotopy"
+        recording_type: "two_photon"

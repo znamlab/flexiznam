@@ -8,55 +8,71 @@ environment from the lockfile::
   uv sync --group dev
 
 
-When installing `flexiznam`, `flexilims` and `pymcms` are downloaded from the lab's
-public GitLab PyPI registry.
+When installing ``flexiznam``, ``flexilims`` and ``pymcms`` are downloaded from
+PyPI.
 
-To check that the install is successful you can type ``flexiznam --help`` in a
-terminal with ``uv run flexiznam --help``. You can also run
+To check that the install is successful, run ``uv run flexiznam --help`` or
 ``uv run python -c 'import flexiznam'``.
 
-If you want to install flexiznam to use it in another repository, then run the
-following with the corresponding virtual environment active::
+If you want to install flexiznam to use it in another repository with ``pip``,
+run the following with the corresponding virtual environment active::
 
-  pip install git+ssh://git@github.com/znamlab/flexiznam.git
+  pip install flexiznam
 
 
-You can also install the develop branch::
+You can also install the ``dev`` branch directly from GitHub::
 
   pip install git+ssh://git@github.com/znamlab/flexiznam.git@dev
 
 
-Once flexiznam is installed, you can also use pip to keep the package updated::
+Once flexiznam is installed, you can use ``pip`` to keep the package updated::
 
-  pip install --upgrade git+ssh://git@github.com/znamlab/flexiznam.git
+  pip install --upgrade flexiznam
 
-This will update the package as long as the version of the repository is higher
-than the one you have installed.
+This will update the package whenever a newer release is available on PyPI.
 
 Configuration
 -------------
 
-The default configuration settings can be created simply by running:
-``flexiznam config``. This will create a ``~/.flexiznam`` directory with a ``config.yml``
-file.
+The default configuration settings can be created simply by running
+``flexiznam config``. This creates a ``~/.flexiznam`` directory with a
+``config.yml`` file.
 
-After creation, set the ``flexilims`` parameters (see *Password management* below) and run
-``flexiznam config --update`` to automatically add the list of existing projects.
+Edit ``~/.flexiznam/config.yml`` to set ``flexilims_username``,
+``mcms_username``, and the root data directories (``data_root`` and optional
+per-project ``project_paths``)::
 
-To add newly defined configuration field and set them to their default value,
-you can run ``flexiznam config --update``. This will not change any existing
-field or remove any obsolete fields.
+  # Global data root
+  data_root:
+    processed: /nemo/lab/znamenskiyp/home/shared/projects
+    raw: /nemo/lab/znamenskiyp/data/instruments/raw_data/projects
 
-The configuration file can be edited manually or using ``flexiznam.config.update_config``.
-The option should be self explaining but in doubt, see the comments in
-``flexiznam.config.default_config.py``.
+  # Optional, specific paths for specific projects
+  project_paths:
+    becalia_rabies_barseq:
+      processed: /nemo/project/proj-znamenp-barseq/processed
+      raw: /nemo/project/proj-znamenp-barseq/raw
+
+After setting up your credentials (see *Password management* below), run
+``flexiznam config --update`` to automatically populate ``project_ids`` and add
+any newly defined configuration fields with their default values. This will not
+change any existing fields or remove obsolete ones.
+
+The configuration file can be edited manually or using
+:py:func:`flexiznam.config.config_tools.update_config`. See the comments in
+``flexiznam/config/default_config.py`` for descriptions of all options.
 
 Password management
 -------------------
 
-To simplify the interaction with MCSM and flexilims, you can store a copy of you
-passwords in ``~/.flexiznam/secret_password.yml``. This file can be created and
-edited manually. It needs to be a yml file formatted like the template in
-``flexiznam.config``. Alternatively on can use the CLI::
+To simplify interaction with MCMS and Flexilims, you can store your passwords
+in ``~/.flexiznam/secret_password.yml``. This file can be created and edited
+manually following the template in ``flexiznam/config/secret_password_example.yml``,
+or via the CLI::
 
   flexiznam add-password --app mcms --username myname --password uniquepassword
+  flexiznam add-password --app flexilims --username myname --password uniquepassword
+
+Restrict permissions on the password file::
+
+  chmod 600 ~/.flexiznam/secret_password.yml

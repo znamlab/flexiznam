@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.abspath("../.."))
 # -- Project information -----------------------------------------------------
 
 project = "flexiznam"
-copyright = "2021, Antonin Blot, Petr Znamenskiy"
+copyright = "2021-2026, Antonin Blot, Petr Znamenskiy"
 author = "Antonin Blot, Petr Znamenskiy"
 
 

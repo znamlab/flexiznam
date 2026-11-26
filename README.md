@@ -2,70 +2,67 @@
 [![Python uv CI](https://github.com/znamlab/flexiznam/actions/workflows/python-uv-ci.yml/badge.svg)](https://github.com/znamlab/flexiznam/actions/workflows/python-uv-ci.yml)
 [![Publish to PyPI](https://github.com/znamlab/flexiznam/actions/workflows/release.yml/badge.svg)](https://github.com/znamlab/flexiznam/actions/workflows/release.yml)
 
-Znam lab tool to interact with flexilims. Detailed documentation at
-https://flexiznam.znamlab.org/. Recent updates to the main branch of the repo are
-described in the [CHANGELOG](CHANGELOG.md).
+Znam lab tool to interact with Flexilims. Detailed documentation at
+https://flexiznam.znamlab.org/. Recent updates to the repository are described
+in the [CHANGELOG](CHANGELOG.md).
 
 # Getting started
 
 ## Installation
 
-To create a standalone installation, in you favorite `conda` or `venv`, clone the
-repository and `pip` install:
+To create a development installation, clone the repository and sync the
+environment from the lockfile with `uv`:
 
 ```bash
 git clone git@github.com:znamlab/flexiznam.git
 cd flexiznam
-pip install -e .
+uv sync --group dev
 ```
 
-When installing `flexiznam` requirements, `flexilims` will be installed from our Crick
-github page. Make sure you have access to this repository by setting ssh keys as advised
-on the github [help page](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account).
+When installing `flexiznam`, `flexilims` and `pymcms` are downloaded from PyPI.
 
-Don't forget to use the `-e` flag when installing flexiznam if you want to be able to
-edit the code.
+To check that the install is successful, run `uv run flexiznam --help` or
+`uv run python -c "import flexiznam"`.
 
-To check that the install is successful you can type `flexiznam --help` in a terminal.
-You can also start python and `import flexiznam`.
+If you want to install `flexiznam` into an existing virtual environment with
+`pip`:
 
-If you want to install flexiznam to use it in another repository, then run the following
-with the corresponding virtual environment active:
-```
-pip install git+ssh://git@github.com/znamlab/flexiznam.git
+```bash
+pip install flexiznam
 ```
 
-You can also install the develop branch:
-```
+You can also install the `dev` branch directly from GitHub:
+
+```bash
 pip install git+ssh://git@github.com/znamlab/flexiznam.git@dev
 ```
 
 ## Initial configuration
 
-To set up the flexilims and mcms integration, the config file must be edited. First
-create the default config by running:
+To set up the Flexilims and MCMS integration, first create the default config
+file by running:
 
-```
+```bash
 flexiznam config
 ```
 
-This should create a `~/.flexiznam/config.yml` file. Edit it with your favorite text
-editor to change `flexilims_username`, `mcms_username` and, if needed `data_root`.
+This creates `~/.flexiznam/config.yml`. Edit it to set `flexilims_username`,
+`mcms_username`, and (if needed) `data_root` and `project_paths`. See the
+comments in `flexiznam/config/default_config.py` for all available options.
 
 ### Specifying the data root
 
-Different project might be stored on different servers and their mount point might
-vary from machine to machine. To solve this issue we use the flexiznam configuration
-to specify these root mount points. For more detail see the
-[data organization](https://flexiznam.znamlab.org/organization.html) page on the docs.
+Different projects may be stored on different servers and their mount points
+can vary from machine to machine. Use the flexiznam configuration to specify
+these root mount points (see the
+[data organization](https://flexiznam.znamlab.org/organization.html) page for
+details).
 
-To set the global data root, edit the `data_root` field in the config file. This will
-be the root of the data path for all projects. If you have different data roots for
-different projects, you can specify them in the `project_paths` field. This should be a
-dictionary with the project name as key and the data root as value. For example:
+Set the default `data_root` for all projects, and optionally override specific
+projects under `project_paths`:
 
 ```yaml
-# Global data root, needs to be set
+# Global data root
 data_root:
   processed: /nemo/lab/znamenskiyp/home/shared/projects
   raw: /nemo/lab/znamenskiyp/data/instruments/raw_data/projects
@@ -77,89 +74,48 @@ project_paths:
     raw: /nemo/project/proj-znamenp-barseq/raw
 ```
 
-Other information are required to interact with the flexilims and mcms. This can be done automatically if the password are saved. See below for more information.
+### Saving passwords to access Flexilims and MCMS
 
-### Saving passwords to access flexilims and mcms
+You can store credentials for MCMS and Flexilims by running:
 
-You can add passwords to make interaction with MCMS and flexilims simpler by running
-(one by one):
-
-```
+```bash
 flexiznam add-password -a mcms
 flexiznam add-password -a flexilims
 ```
 
-This will prompt you for a username and a password and create a
-`~/.flexiznam/secret_password.yml` file. This is not very secure. You can marginally
-improve that by running:
+This prompts for a username and password and writes them to
+`~/.flexiznam/secret_password.yml`. Restrict permissions on this file:
 
-```
-chmod 700 ~/.flexiznam/secret_password.yml
+```bash
+chmod 600 ~/.flexiznam/secret_password.yml
 ```
 
-Then you can run:
+Then run:
 
-```
+```bash
 flexiznam config --update
 ```
 
-Flexiznam should now be able to log in to flexilims automatically and find the project
-ids to add them to the config file.
+This logs into Flexilims automatically, fetches available project IDs, and adds
+any newly defined configuration fields (without overwriting existing settings).
 
 ## Updating
 
-Once flexiznam is installed, you can also use pip to keep the package updated:
-```
-pip install --upgrade git+ssh://git@github.com/znamlab/flexiznam.git
-```
-This will update the package as long as the version of the repository is higher than the
-one you have installed. After the update, it is advised to update the config file to
-create potentially new entries. This can be done with:
+If installed with `pip`, update with:
 
-```
+```bash
+pip install --upgrade flexiznam
 flexiznam config --update
 ```
 
-If you used `pip -e .` to install, updating can be done with:
+If using a local clone with `uv`:
 
-```
+```bash
 cd flexiznam
 git pull
-pip install -e . --upgrade
-flexiznam config --update
+uv sync --group dev
+uv run flexiznam config --update
 ```
-
-## Configuration
-
-The default configuration settings can be created simply by running: `flexiznam config`.
-This will create a `~/.flexiznam` directory with a `config.yml` file.
-
-To add newly defined configuration field and set them to their default value, you can
-run  `flexiznam config --update`. This will not change any existing field or remove any
-obsolete fields.
-
-The configuration file can be edited manually or using `flexiznam.config.update_config`.
-The option should be self explaining but in doubt, see the comments in
-`flexiznam.config.default_config.py`.
-
-## Password management
-
-To simplify the interaction with MCSM and flexilims, you can store a copy of you
-passwords in `~/.flexiznam/secret_password.yml`. This file can be created and edited
-manually. It needs to be a yml file formatted like the template in `flexiznam.config`.
-Alternatively on can use the CLI:
-
-`flexiznam add-password --app mcms --username myname --password uniquepassword`
-
-# Known issues
-
-## Selenium drivers do not update
-
-When updating chromium, `get_mouse_df` and `add_mouse` can stop working. Updating
-`webbot` does not solve the issue. The selenirum drivers must manually be
-[downloaded](https://chromedriver.chromium.org/downloads) and put in the `webbot`
-install folder. You can `import webbot` and check `webbot.__file__` to find where is
-that folder. See https://github.com/nateshmbhat/webbot/issues/87
 
 # Contributing
 

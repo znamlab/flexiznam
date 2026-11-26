@@ -4,188 +4,217 @@ Getting started with Flexiznam
 Creating a project
 ------------------
 To create a new project, log into `Flexilims <https://flexylims.thecrick.org/flexilims/>`_
-and click **Add New Stuff** > **New Project**. Once created, add the hexadecimal
-project ID to the config file in ``~/.flexiznam/config.yml``.
+and click **Add New Stuff** > **New Project**. Once created, run::
+
+  flexiznam config --update
+
+to automatically fetch and add the new project's hexadecimal ID to
+``~/.flexiznam/config.yml`` (or add it manually under ``project_ids``).
 
 Adding mice
 -----------
-The best way to add a new mouse to flexilims is to import the data directly from
-MCMS. This can also be from the command line using ``flexiznam add-mouse``. See
-``flexiznam add-mouse --help`` for documentation.
+The easiest way to add a new mouse to Flexilims is to import its metadata
+directly from MCMS via ``pymcms``. From the command line::
 
-It will log in to MCMS, look for a mouse based on it's name and download a
-one-line csv with the info about that mouse. It will then read the downloaded
-file, load it in a pandas Dataframe and delete the file (to make sure it can be
-re-downloaded without naming issue).
+  flexiznam add-mouse -p <PROJECT> -m <MOUSE_NAME>
 
-Mice can also be added manually through the Python API using :py:meth:`flexiznam.main.add_mouse`.
+See ``flexiznam add-mouse --help`` for all options. It queries MCMS using your
+configured credentials, formats the animal's metadata (colony, alleles,
+birth/death dates), sets ``genealogy`` and ``path``, and uploads the mouse
+entity to Flexilims.
+
+Mice can also be added through the Python API using
+:py:func:`flexiznam.main.add_mouse` (including with a manual ``mouse_info``
+dictionary and ``get_mcms_data=False``).
 
 Acquisition and file transfer
 -----------------------------
 
-This will work only if the acquisition pipeline works as predicted, that means
-that at acquisition:
+Automatic dataset detection works best when acquisition follows the lab's
+directory and naming conventions:
 
-*  files are named automatically
-*  scanimage creates a directory for each recording
-*  file names are: ``MOUSE_SESSION_RECORDING_PROTOCOL``
-*  all path are relative to ``DATAROOT``: ``<DATAROOT>/<MOUSE>/<SESSION>/<RECORDING_PROTOCOL>/...``
+* files are named automatically by the acquisition software
+* recordings are placed in their own subdirectories, e.g. ``RHHMMSS_PROTOCOL``
+* sessions are placed in ``SYYYYMMDD`` subdirectories under the mouse folder
+* all paths are relative to the project's data root:
+  ``<DATA_ROOT>/<PROJECT>/<MOUSE>/<SESSION>/<RECORDING_PROTOCOL>/...``
 
-File transfer is not handled by flexiznam. You should transfer all the data to
-CAMP first. We will just check that it is available. The path to the camp folder
-containing the projects must be set in the config file.
+File transfer is not handled by flexiznam — transfer raw data to NEMO/CAMP
+first, and make sure ``data_root`` (and any per-project ``project_paths``) are
+set in ``~/.flexiznam/config.yml``.
 
-The best way to transfer files from a windows computer might be to use
-`robocopy <https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy>`_.
-Mount the CAMP drive and just do::
+On Windows acquisition computers, `robocopy <https://docs.microsoft.com/en-us/windows-server/administration/windows-commands/robocopy>`_
+is a reliable way to copy data to the mounted storage drive::
 
   robocopy <SOURCE_FOLDER> <DESTINATION> /e /z
 
-With ``/e`` to copy recursively, including empty directory and ``/z`` to use
-restartable mode (in case connection is lost).
+``/e`` copies recursively (including empty directories) and ``/z`` enables
+restartable mode in case the connection drops.
 
 .. note::
   You can also consider:
 
   * ``/j`` to copy using unbuffered I/O (recommended for large files).
-  * ``/copy:DAT`` to copy data, attributes and timestamps but not ownership or ACL.
-  * ``/move`` to move instead of copying (delete after successful upload)
+  * ``/copy:DAT`` to copy data, attributes, and timestamps without ownership or ACLs.
+  * ``/move`` to move instead of copying (deletes source after successful upload).
 
 Syncing data
 ------------
-The most efficient way to upload data to Flexilims is using a YAML file.
-Briefly, the YAML file format is:
+Once raw data are on storage, there are two ways to scan folders and upload
+sessions, recordings, samples, and datasets to Flexilims: the interactive GUI
+or the YAML CLI workflow.
+
+Using the GUI
+^^^^^^^^^^^^^
+Start the graphical interface with::
+
+  flexiznam gui /path/to/session_folder -p <PROJECT> -o <ORIGIN_NAME>
+
+The GUI scans the folder tree, detects datasets automatically, lets you edit
+entity types, protocols, and attributes, and uploads the resulting hierarchy to
+Flexilims.
+
+Using YAML files
+^^^^^^^^^^^^^^^^
+You can also generate, inspect, and upload a YAML file from the command line.
+The YAML file mirrors the nested folder hierarchy under ``children``:
 
 .. literalinclude:: ../../flexiznam/camp/yaml_format.yml
    :language: yaml
 
-Fortunately, you do not need to type out all the datasets and paths by hand.
-Instead, you can create a minimal YAML file and then use Flexiznam to fill in
-the details. See example below:
+You do not need to write this file by hand. To scan a folder recursively and
+generate a populated YAML file directly, run::
+
+  flexiznam create-yaml -s /path/to/session_folder -t /path/to/session.yml -p <PROJECT> -o <ORIGIN_NAME>
+
+Alternatively, you can write a minimal YAML skeleton specifying only the folder
+hierarchy:
 
 .. literalinclude:: ../../flexiznam/camp/minimal_example_acquisition_yaml.yml
    :language: yaml
 
-You can also include notes or other optional attributes. This YAML file must be
-saved in the session folder. The mouse folder must be named like the mouse, the
-session folder like the session and the recording folder like the recording.
+and then populate datasets and validate paths with::
 
-Once all the data are on CAMP, the first step is to validate and autopopulate
-the YAML::
+  flexiznam process-yaml -s path/to/minimal.yml -t path/to/processed.yml
 
-  flexiznam process-yaml --source_yaml "path/to/acq_yaml.yml" --target_yaml "path/to/target_yaml.yml"
+This calls :py:func:`flexiznam.camp.sync_data.parse_yaml` and checks validity
+with :py:func:`flexiznam.camp.sync_data.check_yaml_validity`. Any missing
+folders, invalid datasets, or mismatched genealogies are flagged with
+``XXERRORXX`` entries so you can fix them before uploading.
 
-This will call the :py:meth:`flexiznam.camp.sync_data.parse_yaml` method
-and create a local copy of the yml called ``acq_yaml_autogenerated_full_file.yml``.
-If a dataset cannot be located or loaded, the yaml file with contain a warning
-starting with ``XXERRORXX``. A list of such errors will also be printed on the
-console. Here is for instance an example output::
+Once the YAML file is clean, upload its entries to Flexilims::
 
-  Reading example_acquisition_yaml.yml
-
-  Found some issues with the yaml:
-      - Dataset: `ref_for_motion`
-                Could not find dataset "ref_for_motion". Found "PZAH4.1c_S20210513_R181858_SphereCylinder00001, PZAH4.1c_S20210513_R182025_SphereCylinder00001, PZAH4.1c_S20210513_R182758_SphereCylinder00001" instead
-      - Dataset: `overview_picture_02`
-                Could not find dataset "overview_picture_02". Found "overview00001, overview00002" instead
-      - Dataset: `harp_data_csv`
-                Dataset not found. Path /Volumes/lab-znamenskiyp/home/shared/projects/3d_vision/Data/ParamLog/R193432_Retinotopy does not exist
-  Fix manually these errors before uploading to flexilims
-  Processed yaml saved to example_acquisition_yaml_autogenerated_full_file.yml
-
-Before uploading, one must then manually edit the yaml to fix it. You can call
-``process-yaml`` on the fixed yaml until there is no error. Finally, you can add
-the entries to flexilims::
-
-  flexiznam yaml-to-flexilims --source_yaml "path/to/processed_yaml.yml"
+  flexiznam yaml-to-flexilims -s path/to/processed.yml
 
 Querying the database
 ---------------------
 :py:mod:`flexiznam.main` provides high-level functions to retrieve and update
-entries on the database. Methods of :py:mod:`flexiznam.main` are directly available
-in the :py:mod:`flexiznam` namespace.
+entries on the database. Functions in :py:mod:`flexiznam.main` are also
+available directly in the :py:mod:`flexiznam` namespace.
 
 .. py:currentmodule:: flexiznam.main
 
 First, create a Flexilims session by calling
-:py:meth:`get_flexilims_session`. This returns a :py:class:`flexilims.Flexilims`
-object with your authentication credential that you can pass to other methods.
-The simplest way is to just provide the project name and use the authentication
-details stored in the config files::
+:py:func:`get_flexilims_session`. This returns a :py:class:`flexilims.Flexilims`
+object with your authentication token (cached daily in
+``~/.flexiznam/flexilims_token.yml``) that you can pass to other functions::
 
   import flexiznam as flz
   flz_session = flz.get_flexilims_session(project)
 
-:py:meth:`get_entities` is the most generic method and will retrieve
-any data type, filtered by name, id, origin, or arbitrary attribute. It returns
-a :py:class:`pandas.DataFrame` by default.
+.. note::
+  **Offline mode**: If you have a local YAML dump of the database, you can work
+  offline by passing ``offline_mode=True`` to :py:func:`get_flexilims_session`
+  (or setting ``offline_mode: true`` and ``offline_yaml: path/to/dump.yml`` in
+  ``~/.flexiznam/config.yml``).
 
-:py:meth:`get_entity` has the same functionality but expects only
-a single result and returns a :py:class:`pandas.Series`::
+:py:func:`get_entities` is the most generic query function and retrieves
+entities of a given datatype filtered by name, id, origin, or arbitrary
+attribute. It returns a :py:class:`pandas.DataFrame` by default.
+
+:py:func:`get_entity` has the same functionality but expects at most one result
+and returns a :py:class:`pandas.Series` (or ``None`` if not found)::
 
   exp_session = flz.get_entity(
-      datatype='session',
+      datatype="session",
       name=session_name,
-      flexilims_session=flz_session
+      flexilims_session=flz_session,
   )
 
-Other useful methods include :py:meth:`get_children`, which returns
-all children of a given entity, and :py:meth:`get_datasets`, which
-returns a dictionary containing paths to all datasets of a given type in a given
-session, for example::
+Other useful query functions include:
 
-  si_datasets = flz.get_datasets(
-      exp_session['id'],
-      recording_type='two_photon',
-      dataset_type='scanimage',
-      flexilims_session=flz_session
-  )
+* :py:func:`get_children` — returns all direct child entities of a parent (by
+  ``parent_id`` or ``parent_name``), optionally filtered by
+  ``children_datatype`` and attribute ``filter``.
+* :py:func:`get_datasets` — returns direct child datasets of an origin as a list
+  of :py:class:`~flexiznam.schema.datasets.Dataset` objects (or full paths with
+  ``return_paths=True``, or a DataFrame with ``return_dataseries=True``).
+  Supports ``filter_datasets`` and ``exclude_datasets``.
+* :py:func:`get_datasets_recursively` — traverses all descendants of an origin
+  (e.g. all recordings inside a session) and returns a dict mapping each direct
+  parent ID to its matching datasets::
+
+    si_datasets = flz.get_datasets_recursively(
+        origin_id=exp_session["id"],
+        parent_type="recording",
+        filter_parents={"recording_type": "two_photon"},
+        dataset_type="scanimage",
+        flexilims_session=flz_session,
+    )
 
 Adding processed datasets
 -------------------------
-New entries for pre-processed datasets can be added by calling the
-:py:meth:`add_dataset` method. However, this is not recommended.
+Although low-level :py:func:`add_dataset` exists, the recommended way to create
+a processed dataset as a child of an existing entity (such as a session,
+recording, or sample) is :py:meth:`Dataset.from_origin`:
 
 .. py:currentmodule:: flexiznam.schema.datasets
 
-Instead, when the new processed dataset is created as a child on an existing
-entity, such as an experimental session or recording, it is best to use the
-static :py:meth:`Dataset.from_origin` method of the
-:py:class:`Dataset` class, found in :py:mod:`flexiznam.schema`::
+::
 
   from flexiznam.schema import Dataset
+
   suite2p_dataset = Dataset.from_origin(
       project=project,
-      origin_type='session',
-      origin_id=exp_session['id'],
-      dataset_type='suite2p_rois',
-      conflicts=conflicts
+      origin_type="session",
+      origin_id=exp_session["id"],
+      dataset_type="suite2p_rois",
+      conflicts="abort",
   )
 
-This method will automatically set the flexilims name and path attribute of the
-new dataset, based on the path attribute of the parent passed by `origin_id`
-and return an instance of :py:class:`Dataset`. It will
-also automatically handle conflicts, providing options to `append`, `overwrite`,
-`abort` or `skip` if a dataset of a given type is already associated with parent
-entity.
+This automatically sets ``genealogy``, ``full_name``, and ``path`` (relative to
+the processed data root, based on the origin's ``path``) and returns a
+:py:class:`Dataset` instance. Use ``suite2p_dataset.path_full`` to get the full
+local path where processed outputs should be saved. Conflict resolution
+supports ``'abort'``, ``'skip'``, ``'append'``, and ``'overwrite'`` (and can be
+scoped to datasets matching ``extra_attributes``).
 
 .. note::
-  If using the `skip` mode of :py:meth:`Dataset.from_origin`,
-  will either return a :py:class:`Dataset`
-  object corresponding to the existing entry, if it exists, or to a new entry.
-  You can use :py:meth:`Dataset.get_flexilims_entry`
-  to check if the entry already exists - it will return `None` if it does not.
+  In ``'skip'`` mode, :py:meth:`Dataset.from_origin` returns a :py:class:`Dataset`
+  representing either the existing online entry or a newly prepared one. Call
+  :py:meth:`Dataset.get_flexilims_entry` (returns ``None`` if not online) or
+  :py:meth:`Dataset.flexilims_status` to check whether it already exists.
 
 .. warning::
-  The output of :py:meth:`Dataset.from_origin` is an abstraction
-  of the dataset you *would like to create*. The method itself does not update
-  the database. It's a good idea to do this only after the pre-processing step
-  is completed in case of a crash.
+  :py:meth:`Dataset.from_origin` only constructs a local :py:class:`Dataset`
+  object; it does **not** write to Flexilims. Save your processed output files
+  first and upload only after processing succeeds.
 
-You can set any additional attributes using the `extra_attributes` property of
-the `Dataset` object. When ready (i.e. once preprocessing is completed and the
-output files have been saved), you can push the changes to flexilims by invoking the
-:py:meth:`Dataset.update_flexilims` method of the
-`Dataset` object::
+You can attach additional metadata via ``suite2p_dataset.extra_attributes``.
+When processing is complete, push the dataset to Flexilims with
+:py:meth:`Dataset.update_flexilims`::
 
-  suite2p_dataset.update_flexilims(mode='overwrite')
+  suite2p_dataset.update_flexilims(mode="overwrite")
+
+Checking database consistency
+-----------------------------
+To audit entity names and paths across a project (or under a specific root
+entity), use::
+
+  flexiznam check-flexilims-issues -p <PROJECT> -t issues.csv
+
+Pass ``--add-path`` to backfill missing ``path`` attributes on non-dataset
+entities that already have ``genealogy`` set. If legacy entries are missing
+``genealogy``, populate it recursively with::
+
+  flexiznam add-genealogy -p <PROJECT> -n <ENTITY_NAME> -r
