@@ -11,7 +11,7 @@ dependencies = [
     "numpy",
     "pandas",
     "portalocker",
-    "pymcms>=0.3",
+    "pymcms>=26.12.0",
     "pyyaml",
     "requests",
     "tifffile",
@@ -58,15 +58,6 @@ include-package-data = true
 [tool.setuptools.packages.find]
 include = ["flexiznam*"]
 exclude = ["tests", "docs*"]
-
-[tool.uv.sources]
-pymcms = { index = "gitlab-public" }
-
-[[tool.uv.index]]
-name = "gitlab-public"
-url = "https://gitlab.com/api/v4/projects/85414935/packages/pypi/simple"
-explicit = true
-
 
 [tool.pytest.ini_options]
 addopts = "--cov=flexiznam"

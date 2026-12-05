@@ -645,7 +645,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "portalocker" },
-    { name = "pymcms", specifier = ">=0.3", index = "https://gitlab.com/api/v4/projects/85414935/packages/pypi/simple" },
+    { name = "pymcms", specifier = ">=26.12.0" },
     { name = "pyyaml" },
     { name = "requests" },
     { name = "tifffile" },
@@ -1483,15 +1483,15 @@ wheels = [
 
 [[package]]
 name = "pymcms"
-version = "26.8.0"
-source = { registry = "https://gitlab.com/api/v4/projects/85414935/packages/pypi/simple" }
+version = "26.12.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
     { name = "requests" },
 ]
-sdist = { url = "https://gitlab.com/api/v4/projects/85414935/packages/pypi/files/86d55141bcde0839409fe1b3762e5bdb9110b4c2f27364d24f72d577f44e942d/pymcms-26.8.0.tar.gz", hash = "sha256:86d55141bcde0839409fe1b3762e5bdb9110b4c2f27364d24f72d577f44e942d" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/27/b010edd1112a843897f1e412a638217d4b05df6971ef202c2f79ea78206a/pymcms-26.12.0.tar.gz", hash = "sha256:25e4465baaa5f4369dac520aa6979f460ca7c7ce59a8c30b85a8dca9f7a8fade", size = 71889, upload-time = "2026-12-05T17:55:38.886Z" }
 wheels = [
-    { url = "https://gitlab.com/api/v4/projects/85414935/packages/pypi/files/3136f06b241479a395fedc0cbf4b78f6ea9a2524cef48101dc1f85507cb0f6a0/pymcms-26.8.0-py3-none-any.whl", hash = "sha256:3136f06b241479a395fedc0cbf4b78f6ea9a2524cef48101dc1f85507cb0f6a0" },
+    { url = "https://files.pythonhosted.org/packages/90/be/3e44557eb62cdac0265521457a64763ee4e954fe882f009018123ab340b4/pymcms-26.12.0-py3-none-any.whl", hash = "sha256:94489133441735cdae23e2a7aa875ea5c7a8b9b45bfcc0dd40513b70b17a88f7", size = 4783, upload-time = "2026-12-05T17:55:37.874Z" },
 ]
 
 [[package]]
