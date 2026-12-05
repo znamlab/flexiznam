@@ -329,10 +329,10 @@ def check_flexilims_issues(
         flexilims_session, root_name=root_name, recursive=True
     )
     pdf = utils.check_flexilims_paths(flexilims_session)
-    pdf.set_index("name", inplace=True)
+    pdf = pdf.set_index("name")
     pdf["error_type"] = "path"
     if ndf is not None:
-        ndf.set_index("name", inplace=True)
+        ndf = ndf.set_index("name")
         ndf["error_type"] = "name"
         # check for non-unique names
         bad = ndf.index.value_counts()

@@ -887,7 +887,7 @@ def get_entities(
         return results
     results = format_results(results)
     if len(results):
-        results.set_index("name", drop=False, inplace=True)
+        results = results.set_index("name", drop=False)
     return results
 
 
@@ -1109,7 +1109,7 @@ def get_children(
 
     results = pd.DataFrame(results)
     if len(results):
-        results.set_index("name", drop=False, inplace=True)
+        results = results.set_index("name", drop=False)
     return results
 
 

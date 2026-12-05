@@ -1,4 +1,7 @@
 # flexiznam
+[![Python uv CI](https://github.com/znamlab/flexiznam/actions/workflows/python-uv-ci.yml/badge.svg)](https://github.com/znamlab/flexiznam/actions/workflows/python-uv-ci.yml)
+[![Publish to PyPI](https://github.com/znamlab/flexiznam/actions/workflows/release.yml/badge.svg)](https://github.com/znamlab/flexiznam/actions/workflows/release.yml)
+
 Znam lab tool to interact with flexilims. Detailed documentation at
 https://flexiznam.znamlab.org/. Recent updates to the main branch of the repo are
 described in the [CHANGELOG](CHANGELOG.md).

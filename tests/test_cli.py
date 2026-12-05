@@ -24,10 +24,6 @@ class TestCliGui(unittest.TestCase):
         self.mock_gui_cls_patcher.stop()
 
     def test_gui_default_args(self):
-        with self.runner.isolated_filesystem():
-            # Create a dummy directory to use as root
-            pass
-
         # We need an existing directory for click.Path(exists=True)
         # Using '.' as default
         result = self.runner.invoke(gui, [])

@@ -7,7 +7,7 @@ requires-python = ">=3.10"
 dynamic = ["version"]
 dependencies = [
     "Click",
-    "flexilims>=1.4",
+    "flexilims>=26.12.0",
     "numpy",
     "pandas",
     "portalocker",
@@ -60,7 +60,6 @@ include = ["flexiznam*"]
 exclude = ["tests", "docs*"]
 
 [tool.uv.sources]
-flexilims = { index = "gitlab-public" }
 pymcms = { index = "gitlab-public" }
 
 [[tool.uv.index]]
