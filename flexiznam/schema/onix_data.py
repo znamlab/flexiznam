@@ -44,7 +44,7 @@ class OnixData(Dataset):
 
         """
         if folder_genealogy is None:
-            folder_genealogy = (pathlib.Path(folder).stem,)
+            folder_genealogy = (pathlib.Path(folder).name,)
         elif isinstance(folder_genealogy, list):
             folder_genealogy = tuple(folder_genealogy)
 

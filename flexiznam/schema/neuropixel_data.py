@@ -42,7 +42,7 @@ class NeuropixelData(Dataset):
         """
         folder = pathlib.Path(folder)
         if folder_genealogy is None:
-            folder_genealogy = (folder.stem,)
+            folder_genealogy = (folder.name,)
         elif isinstance(folder_genealogy, list):
             folder_genealogy = tuple(folder_genealogy)
 

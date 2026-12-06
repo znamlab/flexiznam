@@ -28,7 +28,7 @@ class BonsaiData(Dataset):
         """Create Bonsai datasets by finding .bonsai files in a folder."""
         folder = pathlib.Path(folder)
         if folder_genealogy is None:
-            folder_genealogy = (folder.stem,)
+            folder_genealogy = (folder.name,)
         elif isinstance(folder_genealogy, list):
             folder_genealogy = tuple(folder_genealogy)
 

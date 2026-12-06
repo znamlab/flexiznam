@@ -61,7 +61,7 @@ class HarpData(Dataset):
                 # Fall through to old logic in case it's a mixed folder
             else:
                 if folder_genealogy is None:
-                    folder_genealogy = (folder.stem,)
+                    folder_genealogy = (folder.name,)
                 elif isinstance(folder_genealogy, list):
                     folder_genealogy = tuple(folder_genealogy)
 
@@ -96,7 +96,7 @@ class HarpData(Dataset):
             raise IOError("Cannot find binary file")
 
         if folder_genealogy is None:
-            folder_genealogy = (folder.stem,)
+            folder_genealogy = (folder.name,)
         elif isinstance(folder_genealogy, list):
             folder_genealogy = tuple(folder_genealogy)
         output = {}
