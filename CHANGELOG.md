@@ -12,6 +12,7 @@
 - `Dataset.from_dataseries`: ignore `NaN` values when building a dataset from a Flexilims series. Series taken from a multi-entity dataframe contain `NaN` for attributes defined only on other rows, and these were stored as extra attributes.
 - `HarpData` / `VisStimData`: the `csv_files` setter stored `str(value)`, turning the dict into a string that `is_valid` then failed on. It now stores the dict as is and raises `TypeError` for anything other than a dict or `None`. `VisStimData.is_valid` returns `False` instead of crashing when `csv_files` is not set.
 - `OnixData.from_folder`: return an empty dict instead of `None` when skipping a partial Onix folder (missing `rhd2164` or `breakout` files), so `Dataset.from_folder` no longer crashes with a `TypeError` on such folders.
+- `ScanimageData`: fix `parse_si_filename` mis-splitting names with a channel suffix (e.g. `my_acq_00001_00002_chan1.tif`), raise the intended `IOError` instead of a `TypeError` when one csv file matches two acquisitions, and make `is_valid` return `False` instead of crashing when the folder, `tif_files` or `csv_files` are missing. `.TIF` / `.TIFF` extensions are now matched case-insensitively.
 
 ## v26.11.0
 

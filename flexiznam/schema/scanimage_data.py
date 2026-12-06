@@ -93,7 +93,7 @@ class ScanimageData(Dataset):
                 if f.startswith(acq["file_stem"])
                 and f.endswith(acq["acq_num"] + ".csv")
             }
-            if associated_csv in matched_csv:
+            if matched_csv.intersection(associated_csv):
                 raise IOError("A csv file matched with 2 scanimage tif datasets")
             matched_csv.update(associated_csv)
             # rename the csv key to keep only the new info:
@@ -197,8 +197,8 @@ class ScanimageData(Dataset):
 
     @property
     def csv_files(self):
-        """List of csv files"""
-        return self.extra_attributes["csv_files"]
+        """Dictionary of csv files"""
+        return self.extra_attributes.get("csv_files", None)
 
     @csv_files.setter
     def csv_files(self, value):
@@ -240,20 +240,29 @@ class ScanimageData(Dataset):
 
     def is_valid(self, return_reason=False, tif_files=None):
         """Check that associated files exist"""
+        if not self.path_full.is_dir():
+            msg = f"Folder {self.path_full} does not exist"
+            return msg if return_reason else False
         if tif_files is None:
-            tif_files = self.tif_files
+            tif_files = self.extra_attributes.get("tif_files")
+        if not tif_files:
+            msg = "Missing tif_files"
+            return msg if return_reason else False
         # checking file one by one is long, compare sets
         tif_files = set(tif_files)
         existing_file = {
-            f for f in os.listdir(self.path_full) if f.endswith(("tif", ".tiff"))
+            f
+            for f in os.listdir(self.path_full)
+            if f.lower().endswith((".tif", ".tiff"))
         }
         if tif_files - existing_file:
             msg = "Some tif files do not exist: %s" % (tif_files - existing_file)
             return msg if return_reason else False
-        for _, file_path in self.csv_files.items():
-            if not (self.path_full / file_path).exists():
-                msg = "Csv file does not exist: %s" % file_path
-                return msg if return_reason else False
+        if self.csv_files:
+            for _, file_path in self.csv_files.items():
+                if not (self.path_full / file_path).exists():
+                    msg = "Csv file does not exist: %s" % file_path
+                    return msg if return_reason else False
         return "" if return_reason else True
 
     def __len__(self):
@@ -304,10 +313,10 @@ def parse_si_filename(path2file):
     except KeyError:
         raise IOError("Could not find logFramesPerFile in metadata of %s" % fname)
     if math.isfinite(frames_per_file):
-        pattern = r"(.*)_(\d*)_(\d*)(.*).tiff?"
+        pattern = r"^(.+)_(\d+)_(\d+)(?:_([^_.]+))?\.tiff?$"
     else:
-        pattern = r"(.*)_(\d*)(.*).tiff?"
-    parsed_name = re.match(pattern, fname)
+        pattern = r"^(.+)_(\d+)(?:_([^_.]+))?\.tiff?$"
+    parsed_name = re.match(pattern, fname, re.IGNORECASE)
     if parsed_name is None:
         raise IOError(
             "Cannot parse file name %s with expected pattern %s" % (fname, pattern)

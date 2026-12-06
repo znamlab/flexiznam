@@ -178,3 +178,85 @@ def test_onix_partial_dataset_returns_empty_dict_not_none(tmp_path):
     assert OnixData.from_folder(folder, is_raw=True, verbose=False) == {}
     # Dataset.from_folder should not crash with TypeError on partial Onix folder
     assert Dataset.from_folder(folder, is_raw=True, verbose=False) == {}
+
+
+def test_scanimage_parse_si_filename_multichannel_and_is_valid(
+    patched_params, monkeypatch
+):
+    class FakeTiff:
+        def __init__(self, frames_per_file):
+            self.is_scanimage = True
+            self.scanimage_metadata = {
+                "FrameData": {"SI.hScan2D.logFramesPerFile": frames_per_file}
+            }
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(scanimage_data, "TiffFile", lambda *_: FakeTiff(100))
+    finite = scanimage_data.parse_si_filename(
+        patched_params / "my_acq_00001_00002_chan1.tif"
+    )
+    assert finite == {
+        "file_stem": "my_acq",
+        "acq_num": "00001",
+        "acq_uid": "my_acq_00001",
+        "file_num": "00002",
+        "channel": "chan1",
+    }
+
+    monkeypatch.setattr(scanimage_data, "TiffFile", lambda *_: FakeTiff(float("inf")))
+    inf_res = scanimage_data.parse_si_filename(
+        patched_params / "my_acq_00001_chan2.tif"
+    )
+    assert inf_res == {
+        "file_stem": "my_acq",
+        "acq_num": "00001",
+        "acq_uid": "my_acq_00001",
+        "channel": "chan2",
+    }
+
+    # is_valid handles missing folder and missing/None csv_files
+    ds = ScanimageData(
+        path=patched_params / "missing_dir",
+        is_raw=True,
+        extra_attributes={"tif_files": ["a.tif"], "stack_type": "calcium"},
+        project="proj",
+    )
+    assert ds.is_valid() is False
+    assert "does not exist" in ds.is_valid(return_reason=True)
+
+    ds_dir = patched_params / "si_dir"
+    ds_dir.mkdir()
+    (ds_dir / "a.tif").touch()
+    ds_no_csv = ScanimageData(
+        path=ds_dir,
+        is_raw=True,
+        extra_attributes={"tif_files": ["a.tif"], "stack_type": "calcium"},
+        project="proj",
+    )
+    assert ds_no_csv.is_valid() is True
+
+    # Two acquisitions matching the exact same CSV stem+acq_num raise IOError
+    (ds_dir / "acq_00001_00001.tif").touch()
+    (ds_dir / "acq_00001_chan2_00001.tif").touch()
+    (ds_dir / "acq_00001.csv").touch()
+    monkeypatch.setattr(
+        scanimage_data,
+        "parse_si_filename",
+        lambda p: (
+            {
+                "file_stem": "acq",
+                "acq_num": "00001",
+                "acq_uid": "acq_00001_chan2" if "chan2" in p.name else "acq_00001",
+                "file_num": "00001",
+            }
+            if p.name.startswith("acq_00001") and p.suffix == ".tif"
+            else None
+        ),
+    )
+    with pytest.raises(IOError, match="matched with 2 scanimage"):
+        ScanimageData.from_folder(ds_dir, is_raw=True, project="proj", verbose=False)
