@@ -352,7 +352,9 @@ def add_experimental_session(
     """
 
     if conflicts.lower() not in ("skip", "abort", "overwrite", "update"):
-        raise AttributeError("conflicts must be `skip` or `abort`")
+        raise AttributeError(
+            "conflicts must be `skip`, `abort`, `overwrite` or `update`"
+        )
 
     if parent_id is None:
         assert parent_name is not None, "Must provide either parent_name or parent_id"
@@ -593,7 +595,9 @@ def add_sample(
         flexilims_session = get_flexilims_session(project_id)
 
     if conflicts.lower() not in ("skip", "abort", "update", "overwrite"):
-        raise AttributeError("conflicts must be `skip` or `abort`")
+        raise AttributeError(
+            "conflicts must be `skip`, `abort`, `update` or `overwrite`"
+        )
     attributes = dict(attributes) if attributes is not None else {}
 
     parent_df = get_entity(id=parent_id, flexilims_session=flexilims_session)
