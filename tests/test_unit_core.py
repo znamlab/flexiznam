@@ -462,3 +462,55 @@ def test_add_sample_preserves_caller_attributes():
     assert resp["name"] == "mouse1_slice_1"
     assert resp["attributes"]["genealogy"] == ["mouse1", "slice_1"]
     assert resp["attributes"]["path"] == "project/mouse1/slice_1"
+
+
+def test_add_dataset_default_name_and_append_increments_full_name():
+    sess = FakeWriteSession(
+        results={
+            "recording": [
+                {
+                    "id": "rec-1",
+                    "name": "mouse1_S20240101_R1",
+                    "type": "recording",
+                    "attributes": {
+                        "genealogy": ["mouse1", "S20240101", "R1"],
+                        "path": "project/mouse1/S20240101/R1",
+                    },
+                }
+            ]
+        }
+    )
+
+    resp0 = main.add_dataset(
+        parent_id="rec-1",
+        dataset_type="scanimage",
+        created="2024-01-01 12:00:00",
+        path="project/mouse1/S20240101/R1",
+        dataset_name=None,
+        conflicts="abort",
+        flexilims_session=sess,
+    )
+    assert resp0["name"] == "mouse1_S20240101_R1_scanimage_0"
+    assert resp0["attributes"]["genealogy"] == [
+        "mouse1",
+        "S20240101",
+        "R1",
+        "scanimage_0",
+    ]
+
+    resp1 = main.add_dataset(
+        parent_id="rec-1",
+        dataset_type="scanimage",
+        created="2024-01-01 12:00:00",
+        path="project/mouse1/S20240101/R1",
+        dataset_name="scanimage_0",
+        conflicts="append",
+        flexilims_session=sess,
+    )
+    assert resp1["name"] == "mouse1_S20240101_R1_scanimage_1"
+    assert resp1["attributes"]["genealogy"] == [
+        "mouse1",
+        "S20240101",
+        "R1",
+        "scanimage_1",
+    ]

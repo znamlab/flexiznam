@@ -706,10 +706,11 @@ def add_dataset(
         raise AttributeError("`conflicts` must be in [%s]" % ", ".join(valid_conflicts))
 
     parent = get_entity(flexilims_session=flexilims_session, id=parent_id)
+    if parent is None:
+        raise FlexilimsError(f"Cannot find parent entity with id `{parent_id}`")
 
     if dataset_name is None:
-        parent_name = parent["name"]
-        dataset_name = parent_name + "_" + dataset_type + "_0"
+        dataset_name = f"{dataset_type}_0"
 
     dataset_info = {
         "dataset_type": dataset_type,
@@ -725,11 +726,14 @@ def add_dataset(
             dataset_info[attribute] = attributes[attribute]
 
     if conflicts.lower() == "append":
-        dataset_name = generate_name(
-            "dataset", dataset_name, flexilims_session=flexilims_session
+        parent_prefix = "_".join(dataset_info["genealogy"]) + "_"
+        dataset_full_name = generate_name(
+            "dataset",
+            parent_prefix + dataset_name,
+            flexilims_session=flexilims_session,
         )
+        dataset_name = dataset_full_name[len(parent_prefix) :]
         dataset_info["genealogy"].append(dataset_name)
-        dataset_full_name = "_".join(dataset_info["genealogy"])
     else:
         dataset_info["genealogy"].append(dataset_name)
         dataset_full_name = "_".join(dataset_info["genealogy"])

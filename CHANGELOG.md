@@ -16,6 +16,7 @@
 - `add_mouse`: fix handling of MCMS data. A mouse with no `death_date` was given the formatted birth date as its death date (and `birth_date=None` raised `UnboundLocalError`). An empty MCMS response is now detected before fields are read, and missing `alleles`/`colony` fields no longer raise `KeyError`.
 - `add_recording`: recordings were uploaded without a `genealogy` attribute (it was added after the attributes were copied), the default name repeated the session name (`mouse1_S1_mouse1_S1_<protocol>_0`), and the default path called `get_path` with a path instead of a name. The caller's `attributes` dict is no longer modified, and a missing session raises `FlexilimsError`.
 - `add_sample`: no longer modifies the caller's `attributes` dict (it added `genealogy` and `path` to it), and raises `FlexilimsError` when the parent entity does not exist.
+- `add_dataset`: the default name repeated the parent name (`mouse1_S1_R1_mouse1_S1_R1_scanimage_0`), and `conflicts="append"` looked for a free name using the short dataset name instead of the full name, so it could reuse an existing name. A missing parent entity now raises `FlexilimsError`.
 
 ## v26.11.0
 
