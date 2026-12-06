@@ -126,3 +126,29 @@ def test_create_yaml_dict_only_datasets_is_recursive(monkeypatch, tmp_path):
         only_datasets=True,
     )
     assert "sub" not in top["S20240101"]["children"]["R182758_Proto"]["children"]
+
+
+def test_create_yaml_dict_recording_and_session_regexes(monkeypatch, tmp_path):
+    sess = tmp_path / "proj" / "mouse1" / "S20240101"
+    for name in ("R182758_Proto", "R182758", "Retina", "S"):
+        (sess / name).mkdir(parents=True)
+    monkeypatch.setattr(
+        sync_data.Dataset, "from_folder", classmethod(lambda cls, *_, **__: {})
+    )
+
+    full = {}
+    sync_data._create_yaml_dict(
+        sess,
+        project="proj",
+        genealogy=("mouse1",),
+        format_yaml=True,
+        parent_dict=full,
+        only_datasets=False,
+    )
+    children = full["S20240101"]["children"]
+    assert children["R182758_Proto"]["type"] == "recording"
+    assert children["R182758_Proto"]["protocol"] == "Proto"
+    assert children["R182758"]["type"] == "recording"
+    assert children["R182758"]["protocol"] == "XXERRORXX PROTOCOL NOT SPECIFIED"
+    assert children["Retina"]["type"] == "sample"
+    assert children["S"]["type"] == "sample"

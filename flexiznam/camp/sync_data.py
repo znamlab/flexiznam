@@ -339,7 +339,7 @@ def _create_yaml_dict(
         level_dict = dict()
     genealogy = list(genealogy)
 
-    m = re.fullmatch(r"R(\d\d\d\d\d\d)?_?(.*)?", level_name)
+    m = re.fullmatch(r"R(?:(\d{6})(?:_(.*))?|_(.+))", level_name)
     if m:
         if "type" in level_dict:
             assert level_dict["type"] == "recording", (
@@ -348,8 +348,9 @@ def _create_yaml_dict(
         else:
             level_dict["type"] = "recording"
         if "protocol" not in level_dict:
+            protocol = m.group(2) or m.group(3)
             level_dict["protocol"] = (
-                m[2] if m[2] is not None else "XXERRORXX PROTOCOL NOT SPECIFIED"
+                protocol if protocol else "XXERRORXX PROTOCOL NOT SPECIFIED"
             )
         if "recording_type" not in level_dict:
             if "camera" in level_dict["protocol"]:
@@ -360,7 +361,7 @@ def _create_yaml_dict(
                 level_dict["recording_type"] = "behaviour"
             else:
                 level_dict["recording_type"] = "NOT SPECIFIED"
-    elif re.fullmatch(r"S\d*", level_name):
+    elif re.fullmatch(r"S\d+", level_name):
         if "type" in level_dict:
             assert level_dict["type"] == "session", (
                 "Conflicting types, expected session"
