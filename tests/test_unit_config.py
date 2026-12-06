@@ -126,3 +126,9 @@ def test_empty_config_and_recursive_update_edge_cases(tmp_path):
         {"outer": {"inner": {"deep": 2}}},
         skip_checks=True,
     ) == {"outer": {"inner": {"deep": 2}}}
+
+
+def test_default_config_includes_all_registered_dataset_types():
+    from flexiznam.schema import Dataset
+
+    assert set(Dataset.SUBCLASSES) <= set(DEFAULT_CONFIG["dataset_types"])

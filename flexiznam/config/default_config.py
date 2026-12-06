@@ -42,6 +42,9 @@ DEFAULT_CONFIG = dict(
         "microscopy",
         "sequencing",
         "onix",
+        "bonsai",
+        "neuropixel",
+        "visstim",
     ],
     # list of extensions accepted as `MicroscopyData`
     microscopy_extensions=[".czi", ".png", ".gif", ".tif", ".tiff"],
