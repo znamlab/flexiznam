@@ -101,3 +101,28 @@ def test_check_yaml_validity_checks_metadata_and_descendants(monkeypatch):
     assert errors[0]["origin_genealogy"] == ["mouse", "session"]
     with pytest.raises(AssertionError, match="project is"):
         sync_data.check_yaml_validity(yaml_data, project="other")
+
+
+def test_create_yaml_dict_only_datasets_is_recursive(monkeypatch, tmp_path):
+    sess = tmp_path / "proj" / "mouse1" / "S20240101"
+    (sess / "R182758_Proto" / "sub").mkdir(parents=True)
+    monkeypatch.setattr(
+        sync_data.Dataset, "from_folder", classmethod(lambda cls, *_, **__: {})
+    )
+
+    # only_datasets=True should NOT create levels for nested folders
+    top = {
+        "S20240101": {
+            "type": "session",
+            "children": {"R182758_Proto": {"type": "recording"}},
+        }
+    }
+    sync_data._create_yaml_dict(
+        sess,
+        project="proj",
+        genealogy=("mouse1",),
+        format_yaml=True,
+        parent_dict=top,
+        only_datasets=True,
+    )
+    assert "sub" not in top["S20240101"]["children"]["R182758_Proto"]["children"]

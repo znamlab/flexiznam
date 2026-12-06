@@ -22,6 +22,7 @@
 - `utils.add_genealogy`: an `origin_id` of `NaN` (as pandas gives for missing values) was treated as a real parent id, so the parent lookup returned nothing and the function crashed. `NaN` and `None` are now both treated as "no parent". `verbose` is now passed down when recursing, and missing entities raise `FlexilimsError`.
 - `utils.add_missing_paths`: the folder existence check was always true (it tested `Path` objects, not whether they exist), so paths were written to Flexilims for folders that do not exist. It now checks the filesystem, also looks in the project's `project_paths` roots, stores the path with forward slashes, and the "genealogy not defined" error message is formatted correctly.
 - `utils._check_path` (used by `check_flexilims_paths`): an entity whose path is `NaN` (unset in a Flexilims table) is now reported as "path not defined" instead of "Path is not a string!", so `add_missing_paths` (and `check-flexilims-issues --add-path`) now fills in its path. Datasets that cannot be loaded from Flexilims (`OSError` or `DatasetError`) are now marked `is_error=1` instead of `0`.
+- `camp.sync_data._create_yaml_dict`: `only_datasets` is now passed down the recursion. `parse_yaml` only looked for datasets in the top-level folders and created new yaml levels for all deeper subfolders, although its docstring says it "won't create nested levels".
 
 ## v26.11.0
 

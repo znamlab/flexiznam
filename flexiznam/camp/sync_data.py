@@ -438,6 +438,7 @@ def _create_yaml_dict(
                 genealogy=genealogy + [level_name],
                 format_yaml=format_yaml,
                 parent_dict=level_dict["children"],
+                only_datasets=only_datasets,
                 ignore_folders=ignore_folders,
                 is_raw=is_raw,
             )
