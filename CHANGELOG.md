@@ -17,6 +17,7 @@
 - `add_recording`: recordings were uploaded without a `genealogy` attribute (it was added after the attributes were copied), the default name repeated the session name (`mouse1_S1_mouse1_S1_<protocol>_0`), and the default path called `get_path` with a path instead of a name. The caller's `attributes` dict is no longer modified, and a missing session raises `FlexilimsError`.
 - `add_sample`: no longer modifies the caller's `attributes` dict (it added `genealogy` and `path` to it), and raises `FlexilimsError` when the parent entity does not exist.
 - `add_dataset`: the default name repeated the parent name (`mouse1_S1_R1_mouse1_S1_R1_scanimage_0`), and `conflicts="append"` looked for a free name using the short dataset name instead of the full name, so it could reuse an existing name. A missing parent entity now raises `FlexilimsError`.
+- `get_datatype`: return the actual type of the entity found. It previously returned the first datatype it tried (e.g. `mouse`) for any existing name, because Flexilims ignores the datatype when querying by name. It now makes a single query instead of looping over all datatypes.
 
 ## v26.11.0
 

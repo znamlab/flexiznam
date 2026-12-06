@@ -107,13 +107,15 @@ def test_get_entity_rejects_non_unique_results():
 
 def test_entity_helpers_find_ids_paths_and_datatypes(monkeypatch):
     session = FakeSession({})
-    responses = {"mouse": None, "session": pd.Series({"id": "session-id", "path": "p"})}
+    responses = {
+        None: pd.Series({"id": "session-id", "path": "p", "type": "session"}),
+        "session": pd.Series({"id": "session-id", "path": "p", "type": "session"}),
+    }
 
     def fake_get_entity(datatype=None, **_):
         return responses.get(datatype)
 
     monkeypatch.setattr(main, "get_entity", fake_get_entity)
-    monkeypatch.setattr(main, "PARAMETERS", {"datatypes": ["mouse", "session"]})
 
     assert main.get_datatype(name="session", flexilims_session=session) == "session"
     assert (
@@ -124,6 +126,7 @@ def test_entity_helpers_find_ids_paths_and_datatypes(monkeypatch):
         main.get_path("session", datatype="session", flexilims_session=session) == "p"
     )
 
+    responses[None] = None
     responses["session"] = None
     assert main.get_datatype(name="missing", flexilims_session=session) is None
     with pytest.raises(FlexilimsError, match="Cannot find"):
@@ -514,3 +517,24 @@ def test_add_dataset_default_name_and_append_increments_full_name():
         "R1",
         "scanimage_1",
     ]
+
+
+def test_get_datatype_uses_entity_type_from_response():
+    session = FakeSession(
+        {
+            None: [
+                {
+                    "id": "sess-1",
+                    "name": "mouse1_S20240101",
+                    "type": "session",
+                    "attributes": {},
+                }
+            ]
+        }
+    )
+    assert (
+        main.get_datatype(name="mouse1_S20240101", flexilims_session=session)
+        == "session"
+    )
+    assert len(session.calls) == 1
+    assert session.calls[0][0] is None

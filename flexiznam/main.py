@@ -986,11 +986,7 @@ def get_entity(
 
 
 def get_datatype(name=None, id=None, project_id=None, flexilims_session=None):
-    """
-    Loop through possible datatypes and return the first with a matching name.
-
-    .. warning::
-      If there are multiple matches, will return only the first one found!
+    """Query Flexilims by name or id and return the entity's datatype.
 
     Args:
         name (str): (optional, if `id` is provided) name of the entity
@@ -1001,20 +997,19 @@ def get_datatype(name=None, id=None, project_id=None, flexilims_session=None):
             `project_id` is provided) Flexylims session object
 
     Returns:
-        str: datatype of the matching entity.
+        str or None: datatype of the matching entity, or ``None`` if not found.
 
     """
     assert (project_id is not None) or (flexilims_session is not None)
     assert (name is not None) or (id is not None)
     if flexilims_session is None:
         flexilims_session = get_flexilims_session(project_id)
-    for datatype in PARAMETERS["datatypes"]:
-        resp = get_entity(
-            datatype=datatype, name=name, id=id, flexilims_session=flexilims_session
-        )
-        if resp is not None:
-            return datatype
-    return None
+    resp = get_entity(
+        datatype=None, name=name, id=id, flexilims_session=flexilims_session
+    )
+    if resp is None:
+        return None
+    return resp.get("type", None)
 
 
 def get_id(name, datatype=None, project_id=None, flexilims_session=None):
