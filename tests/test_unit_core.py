@@ -393,3 +393,42 @@ def test_add_mouse_mcms_dates_and_allele_sanitization(monkeypatch):
     monkeypatch.setattr(main.mcms, "get_mouse_info", lambda **_: {})
     with pytest.raises(IOError, match="Could not get info for mouse mouse3"):
         main.add_mouse("mouse3", flexilims_session=sess, get_mcms_data=True)
+
+
+def test_add_recording_sets_path_genealogy_and_preserves_caller_dict():
+    sess = FakeWriteSession(
+        results={
+            "session": [
+                {
+                    "id": "sess-1",
+                    "name": "mouse1_S20240101",
+                    "type": "session",
+                    "attributes": {
+                        "genealogy": ["mouse1", "S20240101"],
+                        "path": "project/mouse1/S20240101",
+                    },
+                }
+            ]
+        }
+    )
+    caller_attrs = {"notes": "ok"}
+    resp = main.add_recording(
+        session_id="sess-1",
+        recording_type="two_photon",
+        protocol="retinotopy",
+        attributes=caller_attrs,
+        flexilims_session=sess,
+    )
+
+    assert caller_attrs == {"notes": "ok"}
+    assert resp["name"] == "mouse1_S20240101_retinotopy_0"
+    assert resp["attributes"]["genealogy"] == ["mouse1", "S20240101", "retinotopy_0"]
+    assert resp["attributes"]["path"] == "project/mouse1/S20240101/retinotopy_0"
+
+    with pytest.raises(FlexilimsError, match="Cannot find session"):
+        main.add_recording(
+            session_id="missing",
+            recording_type="two_photon",
+            protocol="retinotopy",
+            flexilims_session=sess,
+        )

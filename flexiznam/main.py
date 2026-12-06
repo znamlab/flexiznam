@@ -467,35 +467,26 @@ def add_recording(
         )
 
     parent_series = get_entity(flexilims_session=flexilims_session, id=session_id)
+    if parent_series is None:
+        raise FlexilimsError(f"Cannot find session with id `{session_id}`")
     recording_info = {"recording_type": recording_type, "protocol": protocol}
 
     if recording_name is None:
-        recording_name = parent_series["name"] + "_" + protocol + "_0"
+        recording_name = f"{protocol}_0"
 
-    if attributes is None:
-        attributes = {}
+    attributes = dict(attributes) if attributes is not None else {}
     if "path" not in attributes:
-        attributes["path"] = str(
-            Path(
-                get_path(
-                    parent_series["path"],
-                    datatype="session",
-                    flexilims_session=flexilims_session,
-                )
-            )
-            / recording_name
-        )
-    for key in recording_info.keys():
-        if (key in attributes) and (attributes[key] != locals()[key]):
-            raise FlexilimsError(
-                "Got two values for %s: "
-                "`%s` and `%s`" % (key, attributes[key], locals()[key])
-            )
-    recording_info.update(attributes)
-
+        attributes["path"] = str(Path(parent_series["path"]) / recording_name)
     if "genealogy" not in attributes:
         attributes["genealogy"] = list(parent_series["genealogy"]) + [recording_name]
     rec_full_name = "_".join(attributes["genealogy"])
+    for key in recording_info.keys():
+        if (key in attributes) and (attributes[key] != recording_info[key]):
+            raise FlexilimsError(
+                "Got two values for %s: "
+                "`%s` and `%s`" % (key, attributes[key], recording_info[key])
+            )
+    recording_info.update(attributes)
 
     online_recording = get_entity(
         datatype="recording", name=rec_full_name, flexilims_session=flexilims_session
