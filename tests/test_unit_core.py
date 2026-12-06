@@ -585,3 +585,49 @@ def test_get_datasets_recursively_propagates_filters_and_inits_session(monkeypat
 
     with pytest.raises(FlexilimsError, match="Cannot find entity"):
         main.get_datasets_recursively(origin_id="missing", flexilims_session=fake_sess)
+
+
+def test_utils_add_genealogy_nan_origin_and_missing_parent(monkeypatch):
+    mouse = pd.Series(
+        {"id": "m1", "name": "mouse1", "type": "mouse", "origin_id": np.nan},
+        name="mouse1",
+    )
+    child = pd.Series(
+        {"id": "s1", "name": "mouse1_S1", "type": "session", "origin_id": "m1"},
+        name="mouse1_S1",
+    )
+    entities = {"mouse1": mouse, "m1": mouse, "mouse1_S1": child, "s1": child}
+    updates = []
+
+    monkeypatch.setattr(utils, "check_flexilims_names", lambda **_: None)
+    monkeypatch.setattr(
+        utils.flz,
+        "get_entity",
+        lambda datatype=None, name=None, id=None, flexilims_session=None: entities.get(
+            id or name
+        ),
+    )
+    monkeypatch.setattr(
+        utils.flz,
+        "get_children",
+        lambda pid, flexilims_session=None: (
+            pd.DataFrame([child]).set_index("name", drop=False)
+            if pid == "m1"
+            else pd.DataFrame()
+        ),
+    )
+    monkeypatch.setattr(
+        utils.flz,
+        "update_entity",
+        lambda *args, **kwargs: updates.append((args, kwargs)),
+    )
+
+    added = utils.add_genealogy(
+        FakeSession({}), root_name="mouse1", recursive=True, verbose=False
+    )
+    assert added == ["mouse1", "mouse1_S1"]
+    assert updates[0][1]["attributes"] == {"genealogy": ["mouse1"]}
+    assert updates[1][1]["attributes"] == {"genealogy": ["mouse1", "S1"]}
+
+    with pytest.raises(FlexilimsError, match="Cannot find entity named `unknown`"):
+        utils.add_genealogy(FakeSession({}), root_name="unknown")

@@ -19,6 +19,7 @@
 - `add_dataset`: the default name repeated the parent name (`mouse1_S1_R1_mouse1_S1_R1_scanimage_0`), and `conflicts="append"` looked for a free name using the short dataset name instead of the full name, so it could reuse an existing name. A missing parent entity now raises `FlexilimsError`.
 - `get_datatype`: return the actual type of the entity found. It previously returned the first datatype it tried (e.g. `mouse`) for any existing name, because Flexilims ignores the datatype when querying by name. It now makes a single query instead of looping over all datatypes.
 - `get_datasets_recursively`: `exclude_datasets` and `parent_type` were not passed down when recursing, so they only applied to the top level. Calling it with only `project_id` no longer crashes (the session is now created), and an unknown origin raises `FlexilimsError`.
+- `utils.add_genealogy`: an `origin_id` of `NaN` (as pandas gives for missing values) was treated as a real parent id, so the parent lookup returned nothing and the function crashed. `NaN` and `None` are now both treated as "no parent". `verbose` is now passed down when recursing, and missing entities raise `FlexilimsError`.
 
 ## v26.11.0
 

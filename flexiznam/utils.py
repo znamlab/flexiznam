@@ -325,7 +325,10 @@ def add_genealogy(
             c for _, c in to_check.iterrows()
         ]  # make a list to match get_entity
     else:
-        to_check = [flz.get_entity(name=root_name, flexilims_session=flexilims_session)]
+        found = flz.get_entity(name=root_name, flexilims_session=flexilims_session)
+        if found is None:
+            raise FlexilimsError(f"Cannot find entity named `{root_name}`")
+        to_check = [found]
 
     for element in to_check:
         entity = flz.get_entity(
@@ -333,12 +336,15 @@ def add_genealogy(
             name=element["name"],
             flexilims_session=flexilims_session,
         )
+        if entity is None:
+            raise FlexilimsError(f"Cannot find entity named `{element['name']}`")
         parent = entity
         parts = [parent["name"]]
-        while ("origin_id" in parent) and (parent.origin_id is not None):
-            parent = flz.get_entity(
-                id=parent.origin_id, flexilims_session=flexilims_session
-            )
+        while ("origin_id" in parent) and pd.notna(parent["origin_id"]):
+            origin_id = parent["origin_id"]
+            parent = flz.get_entity(id=origin_id, flexilims_session=flexilims_session)
+            if parent is None:
+                raise FlexilimsError(f"Cannot find parent entity with id `{origin_id}`")
             parts.append(parent["name"])
         parts = parts[::-1]
         cut = ""
@@ -374,6 +380,7 @@ def add_genealogy(
                     root_name=child.name,
                     recursive=recursive,
                     added=added,
+                    verbose=verbose,
                 )
     return added
 
