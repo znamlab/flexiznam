@@ -680,3 +680,25 @@ def test_utils_add_missing_paths_checks_filesystem(tmp_path, monkeypatch):
         FlexilimsError, match="Attribute genealogy not defined for m1_S1"
     ):
         utils.add_missing_paths(FakeSession({}))
+
+
+def test_utils_check_path_nan_path_and_dataset_errors(monkeypatch):
+    # _check_path treats np.nan path as "path not defined" and marks
+    # OSError/DatasetError as is_error=1
+    out = []
+    nan_row = pd.Series({"id": "s1", "type": "session", "path": np.nan}, name="m1_S1")
+    utils._check_path(out, nan_row, FakeSession({}), recursive=False, error_only=False)
+    assert out[0][2] == "path not defined"
+    assert out[0][4] == 1
+
+    out_ds = []
+    bad_ds = pd.Series({"id": "d1", "type": "dataset", "path": "p/x"}, name="ds1")
+    monkeypatch.setattr(
+        utils.Dataset,
+        "from_dataseries",
+        lambda **_: (_ for _ in ()).throw(OSError("broken")),
+    )
+    utils._check_path(
+        out_ds, bad_ds, FakeSession({}), recursive=False, error_only=False
+    )
+    assert out_ds[0][4] == 1

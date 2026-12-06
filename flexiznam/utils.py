@@ -472,16 +472,19 @@ def _check_attribute_case(flexilims_session):
 
 def _check_path(output, element, flexilims_session, recursive, error_only):
     """Subfunction to recurse path checking"""
-    if "path" not in element:
+    path_val = element.get("path", None)
+    if path_val is None or (
+        isinstance(path_val, (float, np.floating)) and np.isnan(path_val)
+    ):
         output.append([element.name, element.type, "path not defined", "", 1])
-    elif not isinstance(element.path, str):
+    elif not isinstance(path_val, str):
         output.append(
-            [element.name, element.type, "Path is not a string!", element.path, 1]
+            [element.name, element.type, "Path is not a string!", path_val, 1]
         )
     elif element.type != "dataset":
         ok = []
         for k, v in flz.PARAMETERS["data_root"].items():
-            if (Path(v) / element.path).is_dir():
+            if (Path(v) / path_val).is_dir():
                 ok.append(v)
         if not len(ok):
             output.append([element.name, element.type, "folder does not exist", "", 1])
@@ -513,7 +516,7 @@ def _check_path(output, element, flexilims_session, recursive, error_only):
                     element.type,
                     "Cannot create dataset from flexilims",
                     str(err),
-                    0,
+                    1,
                 ]
             )
         except DatasetError as err:
@@ -523,7 +526,7 @@ def _check_path(output, element, flexilims_session, recursive, error_only):
                     element.type,
                     "Genealogy might not be set",
                     str(err),
-                    0,
+                    1,
                 ]
             )
     if recursive:
