@@ -432,3 +432,33 @@ def test_add_recording_sets_path_genealogy_and_preserves_caller_dict():
             protocol="retinotopy",
             flexilims_session=sess,
         )
+
+
+def test_add_sample_preserves_caller_attributes():
+    sess = FakeWriteSession(
+        results={
+            "mouse": [
+                {
+                    "id": "mouse-1",
+                    "name": "mouse1",
+                    "type": "mouse",
+                    "attributes": {
+                        "genealogy": ["mouse1"],
+                        "path": "project/mouse1",
+                    },
+                }
+            ]
+        }
+    )
+    caller_attrs = {"tissue": "cortex"}
+    resp = main.add_sample(
+        parent_id="mouse-1",
+        sample_name="slice_1",
+        attributes=caller_attrs,
+        flexilims_session=sess,
+    )
+
+    assert caller_attrs == {"tissue": "cortex"}
+    assert resp["name"] == "mouse1_slice_1"
+    assert resp["attributes"]["genealogy"] == ["mouse1", "slice_1"]
+    assert resp["attributes"]["path"] == "project/mouse1/slice_1"

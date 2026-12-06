@@ -594,10 +594,11 @@ def add_sample(
 
     if conflicts.lower() not in ("skip", "abort", "update", "overwrite"):
         raise AttributeError("conflicts must be `skip` or `abort`")
-    if attributes is None:
-        attributes = {}
+    attributes = dict(attributes) if attributes is not None else {}
 
     parent_df = get_entity(id=parent_id, flexilims_session=flexilims_session)
+    if parent_df is None:
+        raise FlexilimsError(f"Cannot find parent entity with id `{parent_id}`")
     genealogy = list(parent_df["genealogy"])
 
     if sample_name is None:

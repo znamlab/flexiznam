@@ -15,6 +15,7 @@
 - `ScanimageData`: fix `parse_si_filename` mis-splitting names with a channel suffix (e.g. `my_acq_00001_00002_chan1.tif`), raise the intended `IOError` instead of a `TypeError` when one csv file matches two acquisitions, and make `is_valid` return `False` instead of crashing when the folder, `tif_files` or `csv_files` are missing. `.TIF` / `.TIFF` extensions are now matched case-insensitively.
 - `add_mouse`: fix handling of MCMS data. A mouse with no `death_date` was given the formatted birth date as its death date (and `birth_date=None` raised `UnboundLocalError`). An empty MCMS response is now detected before fields are read, and missing `alleles`/`colony` fields no longer raise `KeyError`.
 - `add_recording`: recordings were uploaded without a `genealogy` attribute (it was added after the attributes were copied), the default name repeated the session name (`mouse1_S1_mouse1_S1_<protocol>_0`), and the default path called `get_path` with a path instead of a name. The caller's `attributes` dict is no longer modified, and a missing session raises `FlexilimsError`.
+- `add_sample`: no longer modifies the caller's `attributes` dict (it added `genealogy` and `path` to it), and raises `FlexilimsError` when the parent entity does not exist.
 
 ## v26.11.0
 
