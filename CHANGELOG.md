@@ -10,6 +10,7 @@
 - `schema`: use `folder.name` instead of `folder.stem` for the default `folder_genealogy` in all dataset `from_folder` methods, so folder names containing dots (e.g. `BRAC7448.2d`) are no longer truncated.
 - `CameraData`: only accept `<camera>_metadata.txt` / `<camera>_metadata.yml` as metadata files. The previous pattern also matched files such as `cam_metadata.csv`, which could be picked instead of the real metadata file.
 - `Dataset.from_dataseries`: ignore `NaN` values when building a dataset from a Flexilims series. Series taken from a multi-entity dataframe contain `NaN` for attributes defined only on other rows, and these were stored as extra attributes.
+- `HarpData` / `VisStimData`: the `csv_files` setter stored `str(value)`, turning the dict into a string that `is_valid` then failed on. It now stores the dict as is and raises `TypeError` for anything other than a dict or `None`. `VisStimData.is_valid` returns `False` instead of crashing when `csv_files` is not set.
 
 ## v26.11.0
 

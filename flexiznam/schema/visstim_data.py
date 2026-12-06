@@ -145,7 +145,9 @@ class VisStimData(Dataset):
 
     @csv_files.setter
     def csv_files(self, value):
-        self.extra_attributes["csv_files"] = str(value)
+        if value is not None and not isinstance(value, dict):
+            raise TypeError("csv_files must be a dict or None")
+        self.extra_attributes["csv_files"] = value
 
     def is_valid(self, return_reason=False):
         """Check that all csv files exist
@@ -154,6 +156,9 @@ class VisStimData(Dataset):
             return_reason (bool): if True, return a string with the reason why the
                                   dataset is not valid
         Returns:"""
+        if not self.csv_files:
+            msg = "No csv files in dataset"
+            return msg if return_reason else False
         for _, file_path in self.csv_files.items():
             if not (self.path_full / file_path).exists():
                 msg = f"Missing file {file_path}"

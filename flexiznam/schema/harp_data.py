@@ -231,7 +231,9 @@ class HarpData(Dataset):
 
     @csv_files.setter
     def csv_files(self, value):
-        self.extra_attributes["csv_files"] = str(value)
+        if value is not None and not isinstance(value, dict):
+            raise TypeError("csv_files must be a dict or None")
+        self.extra_attributes["csv_files"] = value
 
     def is_valid(self, return_reason=False):
         """Check that video, metadata and timestamps files exist

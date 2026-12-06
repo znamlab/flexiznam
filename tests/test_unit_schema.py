@@ -146,3 +146,25 @@ def test_dataset_from_dataseries_ignores_nan_columns(patched_params):
     ds2 = Dataset.from_dataseries(df.loc["m1_wf2"])
     assert isinstance(ds2, BonsaiData)
     assert "only_on_first" not in ds2.extra_attributes
+
+
+def test_csv_files_setters_preserve_dicts_and_visstim_is_valid(patched_params):
+    harp = HarpData(
+        path=patched_params,
+        is_raw=True,
+        extra_attributes={"binary_file": "x.bin", "csv_files": {"a": "a.csv"}},
+        project="proj",
+    )
+    harp.csv_files = {"b": "b.csv"}
+    assert harp.csv_files == {"b": "b.csv"}
+    with pytest.raises(TypeError):
+        harp.csv_files = "bad"
+
+    vis = VisStimData(path=patched_params, is_raw=True, project="proj")
+    assert vis.is_valid() is False
+    vis.csv_files = {"log": "FrameLog.csv"}
+    assert vis.csv_files == {"log": "FrameLog.csv"}
+    (patched_params / "FrameLog.csv").touch()
+    assert vis.is_valid() is True
+    with pytest.raises(TypeError):
+        vis.csv_files = ["not", "a", "dict"]
