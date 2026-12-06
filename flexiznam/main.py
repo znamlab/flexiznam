@@ -1160,10 +1160,18 @@ def get_datasets_recursively(
         dict: Dictionary with direct parent id as keys and lists of associated
             datasets, or dataset paths as values
     """
+    if flexilims_session is None:
+        assert project_id is not None, (
+            "Must provide either project_id or flexilims_session"
+        )
+        flexilims_session = get_flexilims_session(project_id)
+
     if origin_series is None:
         if origin_id is None:
             origin_id = get_id(origin_name, flexilims_session=flexilims_session)
         origin_series = get_entity(id=origin_id, flexilims_session=flexilims_session)
+        if origin_series is None:
+            raise FlexilimsError(f"Cannot find entity with id `{origin_id}`")
     else:
         origin_id = origin_series["id"]
     origin_is_valid = True
@@ -1210,6 +1218,8 @@ def get_datasets_recursively(
             flexilims_session=flexilims_session,
             return_paths=return_paths,
             filter_datasets=filter_datasets,
+            exclude_datasets=exclude_datasets,
+            parent_type=parent_type,
             filter_parents=filter_parents,
             _output=_output,
         )

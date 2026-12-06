@@ -538,3 +538,50 @@ def test_get_datatype_uses_entity_type_from_response():
     )
     assert len(session.calls) == 1
     assert session.calls[0][0] is None
+
+
+def test_get_datasets_recursively_propagates_filters_and_inits_session(monkeypatch):
+    entities = {
+        "mouse-1": pd.Series({"id": "mouse-1", "name": "mouse1", "type": "mouse"}),
+        "sess-1": pd.Series({"id": "sess-1", "name": "mouse1_S1", "type": "session"}),
+    }
+    fake_sess = FakeSession({})
+    monkeypatch.setattr(main, "get_flexilims_session", lambda project_id: fake_sess)
+    monkeypatch.setattr(
+        main,
+        "get_id",
+        lambda name, flexilims_session=None: "mouse-1" if name == "mouse1" else None,
+    )
+    monkeypatch.setattr(
+        main,
+        "get_entity",
+        lambda id=None, **_: entities.get(id),
+    )
+    monkeypatch.setattr(
+        main,
+        "get_children",
+        lambda parent_id=None, **_: (
+            pd.DataFrame([entities["sess-1"]])
+            if parent_id == "mouse-1"
+            else pd.DataFrame()
+        ),
+    )
+    captured_exclude = []
+
+    def fake_get_datasets(**kwargs):
+        captured_exclude.append((kwargs["origin_id"], kwargs["exclude_datasets"]))
+        return ["ds1"]
+
+    monkeypatch.setattr(main, "get_datasets", fake_get_datasets)
+
+    out = main.get_datasets_recursively(
+        origin_name="mouse1",
+        project_id="proj",
+        parent_type="session",
+        exclude_datasets={"flag": "bad"},
+    )
+    assert out == {"sess-1": ["ds1"]}
+    assert captured_exclude == [("sess-1", {"flag": "bad"})]
+
+    with pytest.raises(FlexilimsError, match="Cannot find entity"):
+        main.get_datasets_recursively(origin_id="missing", flexilims_session=fake_sess)
