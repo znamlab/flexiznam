@@ -168,3 +168,13 @@ def test_csv_files_setters_preserve_dicts_and_visstim_is_valid(patched_params):
     assert vis.is_valid() is True
     with pytest.raises(TypeError):
         vis.csv_files = ["not", "a", "dict"]
+
+
+def test_onix_partial_dataset_returns_empty_dict_not_none(tmp_path):
+    folder = tmp_path / "BRAC7448.2d"
+    folder.mkdir()
+    (folder / "breakout-di_2023-09-15T16_52_22.csv").touch()
+
+    assert OnixData.from_folder(folder, is_raw=True, verbose=False) == {}
+    # Dataset.from_folder should not crash with TypeError on partial Onix folder
+    assert Dataset.from_folder(folder, is_raw=True, verbose=False) == {}

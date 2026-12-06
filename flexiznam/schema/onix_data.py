@@ -98,7 +98,7 @@ class OnixData(Dataset):
                     "Skipping partial onix dataset %s"
                     % ts.strftime("%Y-%m-%d_%H_%M_%S")
                 )
-            return
+            return {}
         onix_name = "onix_data_%s" % ts.strftime("%Y-%m-%d_%H_%M_%S")
         extra_attributes = dict()
         for device, dev_df in data.groupby("device_name"):
