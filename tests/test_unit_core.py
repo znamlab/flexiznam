@@ -631,3 +631,52 @@ def test_utils_add_genealogy_nan_origin_and_missing_parent(monkeypatch):
 
     with pytest.raises(FlexilimsError, match="Cannot find entity named `unknown`"):
         utils.add_genealogy(FakeSession({}), root_name="unknown")
+
+
+def test_utils_add_missing_paths_checks_filesystem(tmp_path, monkeypatch):
+    raw_root = tmp_path / "raw"
+    raw_root.mkdir()
+    params = {
+        "project_ids": {"proj": "p" * 24},
+        "data_root": {"raw": str(raw_root)},
+        "project_paths": {},
+    }
+    monkeypatch.setattr(main, "PARAMETERS", params)
+    monkeypatch.setattr(utils.flz, "PARAMETERS", params)
+
+    entity_no_dir = pd.Series(
+        {
+            "id": "s1",
+            "name": "m1_S1",
+            "type": "session",
+            "project": "p" * 24,
+            "genealogy": ["m1", "S1"],
+        }
+    )
+    missing_df = pd.DataFrame(
+        [{"name": "m1_S1", "datatype": "session", "msg": "path not defined"}]
+    )
+    monkeypatch.setattr(utils, "check_flexilims_paths", lambda *_, **__: missing_df)
+    monkeypatch.setattr(utils.flz, "get_entity", lambda **_: entity_no_dir)
+
+    with pytest.raises(IOError, match="No folder corresponding to path exists"):
+        utils.add_missing_paths(FakeSession({}))
+
+    # Create folder and verify update_entity succeeds
+    (raw_root / "proj" / "m1" / "S1").mkdir(parents=True)
+    updated = []
+    monkeypatch.setattr(
+        utils.flz, "update_entity", lambda *args, **kwargs: updated.append(kwargs)
+    )
+    utils.add_missing_paths(FakeSession({}))
+    assert updated[0]["attributes"] == {"path": "proj/m1/S1"}
+
+    # Missing genealogy raises cleanly formatted FlexilimsError
+    no_gen = pd.Series(
+        {"id": "s1", "name": "m1_S1", "type": "session", "project": "p" * 24}
+    )
+    monkeypatch.setattr(utils.flz, "get_entity", lambda **_: no_gen)
+    with pytest.raises(
+        FlexilimsError, match="Attribute genealogy not defined for m1_S1"
+    ):
+        utils.add_missing_paths(FakeSession({}))

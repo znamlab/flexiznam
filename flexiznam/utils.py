@@ -411,13 +411,23 @@ def add_missing_paths(flexilims_session, root_name=None):
             name=element["name"],
             flexilims_session=flexilims_session,
         )
+        if entity is None:
+            raise FlexilimsError(f"Cannot find entity named `{element['name']}`")
         project = flz.main.lookup_project(prm=flz.PARAMETERS, project_id=entity.project)
-        if "genealogy" not in entity:
+        if project is None:
             raise FlexilimsError(
-                "Attribute genealogy not defined for %s", entity["name"]
+                f"Cannot find project name for project id `{entity.project}`"
+            )
+        if "genealogy" not in entity or not isinstance(
+            entity["genealogy"], (list, tuple)
+        ):
+            raise FlexilimsError(
+                "Attribute genealogy not defined for %s" % entity["name"]
             )
         path = Path(project, *entity.genealogy)
-        exist = any([Path(p) / path for p in flz.PARAMETERS["data_root"].values()])
+        roots = list(flz.PARAMETERS["data_root"].values())
+        roots.extend(flz.PARAMETERS.get("project_paths", {}).get(project, {}).values())
+        exist = any((Path(p) / path).exists() for p in roots)
         if not exist:
             raise IOError("No folder corresponding to path exists: %s" % path)
         flz.update_entity(
@@ -425,7 +435,7 @@ def add_missing_paths(flexilims_session, root_name=None):
             mode="update",
             id=entity.id,
             flexilims_session=flexilims_session,
-            attributes=dict(path=str(path)),
+            attributes=dict(path=path.as_posix()),
         )
 
 
