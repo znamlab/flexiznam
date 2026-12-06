@@ -1,8 +1,10 @@
+import pandas as pd
 import pytest
 
 from flexiznam.schema import (
     BonsaiData,
     CameraData,
+    Dataset,
     HarpData,
     MicroscopyData,
     NeuropixelData,
@@ -108,3 +110,39 @@ def test_camera_data_rejects_non_metadata_extensions(patched_params):
     found = CameraData.from_folder(cam_dir, is_raw=True, project="proj", verbose=False)
     assert list(found.keys()) == ["cam"]
     assert found["cam"].metadata_file == "cam_metadata.yml"
+
+
+def test_dataset_from_dataseries_ignores_nan_columns(patched_params):
+    df = pd.DataFrame(
+        [
+            {
+                "id": "d1",
+                "name": "m1_wf",
+                "type": "dataset",
+                "dataset_type": "bonsai",
+                "is_raw": "yes",
+                "path": "proj/m1",
+                "genealogy": ["m1", "wf"],
+                "project": "a" * 24,
+                "origin_id": "m-id",
+                "file": "wf.bonsai",
+                "only_on_first": 1.0,
+            },
+            {
+                "id": "d2",
+                "name": "m1_wf2",
+                "type": "dataset",
+                "dataset_type": "bonsai",
+                "is_raw": "yes",
+                "path": "proj/m1",
+                "genealogy": ["m1", "wf2"],
+                "project": "a" * 24,
+                "origin_id": "m-id",
+                "file": "wf2.bonsai",
+            },
+        ]
+    ).set_index("name", drop=False)
+
+    ds2 = Dataset.from_dataseries(df.loc["m1_wf2"])
+    assert isinstance(ds2, BonsaiData)
+    assert "only_on_first" not in ds2.extra_attributes

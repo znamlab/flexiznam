@@ -1,9 +1,11 @@
+import math
 import pathlib
 import warnings
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, ClassVar, Dict, Type, cast
 
+import numpy as np
 import pandas as pd
 
 import flexiznam as flz
@@ -327,6 +329,10 @@ class Dataset(object):
     @staticmethod
     def _format_series_to_kwargs(flm_series):
         """Format a flm get reply into kwargs valid for Dataset constructor"""
+
+        def _is_nan(value):
+            return isinstance(value, (float, np.floating)) and math.isnan(value)
+
         flm_attributes = {
             "id",
             "type",
@@ -341,21 +347,36 @@ class Dataset(object):
             "customEntities",
             "project",
         }
-        d = dict()
-        for k, v in flm_series.items():
-            d[k] = v
-        attr = {k: v for k, v in flm_series.items() if k not in flm_attributes}
+        attr = {
+            k: v
+            for k, v in flm_series.items()
+            if k not in flm_attributes and not _is_nan(v)
+        }
+        origin_id = flm_series.get("origin_id", None)
+        if _is_nan(origin_id):
+            origin_id = None
+        project_val = flm_series.get("project", None)
+        if _is_nan(project_val):
+            project_val = None
+        entity_id = flm_series.get("id", None)
+        if _is_nan(entity_id):
+            entity_id = None
+        name = (
+            flm_series.name
+            if isinstance(flm_series.name, str)
+            else flm_series.get("name", flm_series.name)
+        )
         kwargs = dict(
             path=attr.pop("path"),
             is_raw=attr.pop("is_raw", None),
             dataset_type=attr.pop("dataset_type"),
             created=attr.pop("created", None),
             genealogy=attr.pop("genealogy", None),
-            origin_id=flm_series.get("origin_id", None),
+            origin_id=origin_id,
             extra_attributes=attr,
-            project_id=flm_series.project,
-            name=flm_series.name,
-            id=flm_series.id,
+            project_id=project_val,
+            name=name,
+            id=entity_id,
         )
         return kwargs
 

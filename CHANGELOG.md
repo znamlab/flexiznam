@@ -9,6 +9,7 @@
 - `main`: fix `flexilims_token.yml` append corruption on refresh (`seek(0)` + `truncate()`), enforce `0o600` permissions, and scope cached tokens by username.
 - `schema`: use `folder.name` instead of `folder.stem` for the default `folder_genealogy` in all dataset `from_folder` methods, so folder names containing dots (e.g. `BRAC7448.2d`) are no longer truncated.
 - `CameraData`: only accept `<camera>_metadata.txt` / `<camera>_metadata.yml` as metadata files. The previous pattern also matched files such as `cam_metadata.csv`, which could be picked instead of the real metadata file.
+- `Dataset.from_dataseries`: ignore `NaN` values when building a dataset from a Flexilims series. Series taken from a multi-entity dataframe contain `NaN` for attributes defined only on other rows, and these were stored as extra attributes.
 
 ## v26.11.0
 
