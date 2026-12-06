@@ -290,3 +290,106 @@ def test_get_flexilims_session_token_cache_overwrite_and_username(
     )
     main.get_flexilims_session("proj", username="bob", password="pw")
     assert created_tokens[-1] == ("bob", None)
+
+
+class FakeWriteSession(FakeSession):
+    def __init__(self, results=None, project_id="a" * 24):
+        super().__init__(results or {}, project_id=project_id)
+        self.posts = []
+        self.updates = []
+
+    def get(self, datatype=None, **kwargs):
+        self.calls.append((datatype, kwargs))
+        items = self.results.get(datatype, [])
+        if kwargs.get("id") is not None:
+            items = [item for item in items if item.get("id") == kwargs["id"]]
+        if kwargs.get("name") is not None:
+            items = [item for item in items if item.get("name") == kwargs["name"]]
+        return [{**item, "attributes": dict(item["attributes"])} for item in items]
+
+    def post(self, datatype, name, attributes, origin_id=None, strict_validation=True):
+        record = {
+            "id": f"{datatype}-{len(self.posts) + 1}",
+            "type": datatype,
+            "name": name,
+            "origin_id": origin_id,
+            "attributes": dict(attributes),
+        }
+        self.posts.append(record)
+        self.results.setdefault(datatype, []).append(record)
+        return record
+
+    def update_one(
+        self,
+        id,
+        datatype,
+        origin_id=None,
+        name=None,
+        attributes=None,
+        strict_validation=True,
+    ):
+        record = {
+            "id": id,
+            "datatype": datatype,
+            "origin_id": origin_id,
+            "name": name,
+            "attributes": dict(attributes or {}),
+        }
+        self.updates.append(record)
+        return record
+
+
+def test_add_mouse_mcms_dates_and_allele_sanitization(monkeypatch):
+    project_id = "a" * 24
+    monkeypatch.setattr(
+        main,
+        "PARAMETERS",
+        {"project_ids": {"proj": project_id}, "mcms_username": "mcms_user"},
+    )
+    sess = FakeWriteSession(project_id=project_id)
+
+    mcms_payload = {
+        "birth_date": "2024-01-15T23:00:00",
+        "death_date": None,
+        "alleles": [
+            {
+                "allele": {"shortAlleleSymbol": "Ai14 (RCL-tdT)"},
+                "genotype": {"name": "Het"},
+            }
+        ],
+        "colony": {"colonyPrefix": "BRAC"},
+    }
+    monkeypatch.setattr(main.mcms, "get_mouse_info", lambda **_: dict(mcms_payload))
+
+    caller_info = {"custom": "value"}
+    resp = main.add_mouse(
+        "mouse1",
+        mouse_info=caller_info,
+        flexilims_session=sess,
+        get_mcms_data=True,
+    )
+    assert caller_info == {"custom": "value"}
+    assert resp["attributes"]["birth_date"] == "2024-01-16"
+    assert resp["attributes"]["death_date"] is None
+    assert resp["attributes"]["Ai14 (RCL_tdT)"] == "Het"
+    assert resp["attributes"]["colony_prefix"] == "BRAC"
+
+    # Both dates None should not raise UnboundLocalError
+    monkeypatch.setattr(
+        main.mcms,
+        "get_mouse_info",
+        lambda **_: {
+            "birth_date": None,
+            "death_date": None,
+            "alleles": [],
+            "colony": {"colonyPrefix": "BRAC"},
+        },
+    )
+    resp2 = main.add_mouse("mouse2", flexilims_session=sess, get_mcms_data=True)
+    assert resp2["attributes"]["birth_date"] is None
+    assert resp2["attributes"]["death_date"] is None
+
+    # Empty mcms_info should raise IOError before popping fields
+    monkeypatch.setattr(main.mcms, "get_mouse_info", lambda **_: {})
+    with pytest.raises(IOError, match="Could not get info for mouse mouse3"):
+        main.add_mouse("mouse3", flexilims_session=sess, get_mcms_data=True)

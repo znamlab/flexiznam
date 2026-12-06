@@ -268,21 +268,21 @@ def add_mouse(
             username=mcms_username,
             password=mcms_password,
         )
+        if not mcms_info:
+            raise IOError(f"Could not get info for mouse {mouse_name} from MCMS")
         # flatten alleles and colony
-        alleles = mcms_info.pop("alleles")
+        alleles = mcms_info.pop("alleles", [])
         for gene in alleles:
-            gene_name = gene["allele"]["shortAlleleSymbol"].replace(" ", "_")
             gene_name = re.sub(
                 SPECIAL_CHARACTERS, "_", gene["allele"]["shortAlleleSymbol"]
             )
             mcms_info[gene_name] = gene["genotype"]["name"]
-        colony = mcms_info.pop("colony")
-        mcms_info["colony_prefix"] = colony["colonyPrefix"]
-        if not mcms_info:
-            raise IOError(f"Could not get info for mouse {mouse_name} from MCMS")
+        colony = mcms_info.pop("colony", None)
+        if colony is not None:
+            mcms_info["colony_prefix"] = colony["colonyPrefix"]
         # format birthdate
         for date_type in ["birth_date", "death_date"]:
-            d = mcms_info[date_type]
+            d = mcms_info.get(date_type)
             if d is not None:
                 d = datetime.datetime.fromisoformat(d)
                 # birthdate is at midnight or 23 depending on the time zone
@@ -290,7 +290,9 @@ def add_mouse(
                     date = d.strftime("%Y-%m-%d")
                 else:
                     date = (d + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-            mcms_info[date_type] = date
+                mcms_info[date_type] = date
+            elif date_type in mcms_info:
+                mcms_info[date_type] = None
         # update mouse_info with mcms_info but prioritise mouse_info for conflicts
         mouse_info = dict(mcms_info, **mouse_info)
 
