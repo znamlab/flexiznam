@@ -1,5 +1,12 @@
 # Change log
 
+## Unreleased
+
+### Bugfix
+
+- `config_tools`: fix `_find_file` package config lookup path, create parent directories cleanly when `create_if_missing=True`, enforce `0o700`/`0o600` permissions on `~/.flexiznam`, `secret_password.yml`, and `flexilims_token.yml`, honor `allow_input=False` in `get_password`, guard empty YAML sections, and propagate `skip_checks` in `_recursive_update`.
+- `main`: fix `flexilims_token.yml` append corruption on refresh (`seek(0)` + `truncate()`), enforce `0o600` permissions, and scope cached tokens by username.
+
 ## v26.11.0
 
 ### Breaking changes

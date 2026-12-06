@@ -1,4 +1,4 @@
-import os.path
+import os
 import sys
 import warnings
 from copy import deepcopy
@@ -12,14 +12,14 @@ from flexiznam.config.default_config import DEFAULT_CONFIG
 from flexiznam.errors import ConfigurationError
 
 
-def _find_file(file_name, config_folder=None, create_if_missing=False):
+def _find_file(file_name, config_folder=None, create_if_missing=False, mode=None):
     """Find a file by looking at various places
 
     Only in config_folder (if provided)
     Otherwise look:
     - in the current directory
-    - then in the ~/.config folder
-    - then in the folder contain the file defining this function
+    - then in the ~/.flexiznam folder
+    - then in the folder containing the file defining this function
     - then in sys.path
 
     Args:
@@ -27,6 +27,7 @@ def _find_file(file_name, config_folder=None, create_if_missing=False):
         config_folder (str): folder to look for the file
         create_if_missing (bool): if True, create the file in the config folder if it
             does not exist. If False, raise an error if the file is not found
+        mode (int, optional): POSIX file permissions mode to apply if creating the file
     """
     if config_folder is not None:
         in_config_folder = Path(config_folder) / file_name
@@ -37,7 +38,7 @@ def _find_file(file_name, config_folder=None, create_if_missing=False):
         local = Path.cwd() / file_name
         if local.is_file():
             return local
-        config = Path(__file__).parent.absolute() / "config" / file_name
+        config = Path(__file__).parent.absolute() / file_name
         home = Path.home() / ".flexiznam"
         if home.is_dir() and (home / file_name).is_file():
             return home / file_name
@@ -49,8 +50,23 @@ def _find_file(file_name, config_folder=None, create_if_missing=False):
                 return fname
         missing_file = home / file_name
     if create_if_missing:
-        with open(missing_file, "w") as f:
-            f.write("")
+        missing_file.parent.mkdir(parents=True, exist_ok=True)
+        if missing_file.parent == Path.home() / ".flexiznam":
+            try:
+                os.chmod(missing_file.parent, 0o700)
+            except OSError:
+                pass
+        if mode is not None:
+            fd = os.open(missing_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+            with os.fdopen(fd, "w") as f:
+                f.write("")
+            try:
+                os.chmod(missing_file, mode)
+            except OSError:
+                pass
+        else:
+            with open(missing_file, "w") as f:
+                f.write("")
         return missing_file
     raise ConfigurationError("Cannot find %s" % file_name)
 
@@ -75,7 +91,7 @@ def load_param(param_folder=None, config_file="config.yml", verbose=False):
         print(f"Reading parameters from {param_file}")
     with open(param_file, "r") as yml_file:
         prm = yaml.safe_load(yml_file)
-    return prm
+    return prm or {}
 
 
 def get_password(app, username, password_file=None, allow_input=True):
@@ -84,20 +100,22 @@ def get_password(app, username, password_file=None, allow_input=True):
         try:
             password_file = _find_file("secret_password.yml")
         except ConfigurationError:
-            return getpass(prompt=f"Enter {app} password: ")
+            if allow_input:
+                return getpass(prompt=f"Enter {app} password: ")
+            raise ConfigurationError("No password file found")
     with open(password_file, "r") as yml_file:
         pwd = yaml.safe_load(yml_file) or {}
     try:
         if app not in pwd:
             raise ConfigurationError("No password for %s" % app)
-        pwd = pwd[app]
+        pwd = pwd[app] or {}
         if username not in pwd:
             raise ConfigurationError("No %s password for user %s" % (app, username))
         return pwd[username]
     except ConfigurationError:
         if allow_input:
             return getpass(prompt=f"Enter {app} password: ")
-        raise ConfigurationError("No password for %s" % app)
+        raise
 
 
 def add_password(app, username, password, password_file=None):
@@ -107,19 +125,29 @@ def add_password(app, username, password, password_file=None):
             password_file = _find_file("secret_password.yml")
         except ConfigurationError:
             home = Path.home() / ".flexiznam"
-            if not home.is_dir():
-                os.mkdir(home)
+            home.mkdir(parents=True, exist_ok=True)
+            try:
+                os.chmod(home, 0o700)
+            except OSError:
+                pass
             password_file = home / "secret_password.yml"
-    if os.path.isfile(password_file):
+    password_file = Path(password_file)
+    password_file.parent.mkdir(parents=True, exist_ok=True)
+    if password_file.is_file():
         with open(password_file, "r") as yml_file:
             pwd = yaml.safe_load(yml_file) or {}  # use empty dict if load returns None
     else:
         pwd = {}
     # create or copy the app field
-    pwd[app] = pwd.get(app, {})
+    pwd[app] = pwd.get(app) or {}
     pwd[app][username] = password
-    with open(password_file, "w") as yml_file:
-        yaml.dump(pwd, yml_file)
+    fd = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as yml_file:
+        yaml.safe_dump(pwd, yml_file)
+    try:
+        os.chmod(password_file, 0o600)
+    except OSError:
+        pass
     return password_file
 
 
@@ -228,10 +256,27 @@ def create_config(
 
 
 def _recursive_update(source, new_values, skip_checks=False):
-    """Update dict of dict recursively"""
+    """Update a nested dictionary in place with values from ``new_values``.
+
+    Args:
+        source (dict): Base dictionary to update in place.
+        new_values (dict): Dictionary of updated or additional values.
+        skip_checks (bool): If False (default), raise ``AssertionError`` when a
+            key's value changes between a ``dict`` and a non-``dict`` (in
+            either direction). If True, allow replacing a ``dict`` with a
+            non-``dict`` or vice versa at any nesting level.
+
+    Returns:
+        dict: The updated ``source`` dictionary.
+    """
     for k, v in new_values.items():
         if isinstance(v, dict):
-            source[k] = _recursive_update(source.get(k, {}), v)
+            existing = source.get(k, {})
+            if not isinstance(existing, dict):
+                if not skip_checks:
+                    assert isinstance(existing, dict)
+                existing = {}
+            source[k] = _recursive_update(existing, v, skip_checks=skip_checks)
         else:
             if not skip_checks:
                 assert not isinstance(source.get(k, None), dict)
@@ -246,7 +291,8 @@ except ConfigurationError:
 
 PARAMETERS = _recursive_update(deepcopy(DEFAULT_CONFIG), user_parameters)
 # Expand user paths after merging them with the defaults.
-PARAMETERS["download_folder"] = Path(PARAMETERS["download_folder"]).expanduser()
+if PARAMETERS.get("download_folder"):
+    PARAMETERS["download_folder"] = Path(PARAMETERS["download_folder"]).expanduser()
 
 __all__ = [
     "load_param",

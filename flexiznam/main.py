@@ -1,4 +1,5 @@
 import datetime
+import os
 import re
 import warnings
 from pathlib import Path
@@ -159,14 +160,21 @@ def get_flexilims_session(
 
     if reuse_token:
         today = datetime.datetime.now().strftime("%Y-%m-%d")
-        tocken_file = config_tools._find_file(
-            "flexilims_token.yml", create_if_missing=True
+        token_file = config_tools._find_file(
+            "flexilims_token.yml", create_if_missing=True, mode=0o600
         )
-        with portalocker.Lock(tocken_file, "r+", timeout=timeout) as file_handle:
-            tokinfo = yaml.safe_load(file_handle) or {}
+        try:
+            os.chmod(token_file, 0o600)
+        except OSError:
+            pass
+        with portalocker.Lock(token_file, "r+", timeout=timeout) as file_handle:
+            tokinfo = yaml.safe_load(file_handle)
+            if not isinstance(tokinfo, dict):
+                tokinfo = {}
             token = tokinfo.get("token", None)
             date = tokinfo.get("date", None)
-            if date != today:
+            cached_username = tokinfo.get("username", None)
+            if date != today or not token or cached_username != username:
                 token = None
             else:
                 token = dict(Authorization=f"Bearer {token}")
@@ -176,7 +184,11 @@ def get_flexilims_session(
             if token is None:
                 # we need to update the token
                 token = session.session.headers["Authorization"].split(" ")[-1]
-                yaml.dump(dict(token=token, date=today), file_handle)
+                file_handle.seek(0)
+                file_handle.truncate()
+                yaml.safe_dump(
+                    dict(token=token, date=today, username=username), file_handle
+                )
     else:
         session = flm.Flexilims(username, password, project_id=project_id, token=None)
     return session

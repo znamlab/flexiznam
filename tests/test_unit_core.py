@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from flexiznam import main, utils
 from flexiznam.errors import FlexilimsError, NameNotUniqueError
@@ -226,3 +227,66 @@ def test_clean_recursively_handles_json_values_and_errors():
     unknown = object()
     with pytest.warns(UserWarning, match="unknown type"):
         assert utils.clean_recursively(unknown) == str(unknown)
+
+
+def test_get_flexilims_session_token_cache_overwrite_and_username(
+    tmp_path, monkeypatch
+):
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    monkeypatch.setattr(main.config_tools.Path, "home", lambda: fake_home)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        main,
+        "PARAMETERS",
+        {
+            "project_ids": {"proj": "a" * 24},
+            "flexilims_username": "alice",
+            "offline_mode": False,
+        },
+    )
+
+    created_tokens = []
+
+    class FakeFlmSession:
+        def __init__(self, username, password, project_id=None, token=None):
+            created_tokens.append((username, token))
+            self.project_id = project_id
+            if token is None:
+                issued = f"tok-{username}-{len(created_tokens)}"
+            else:
+                issued = token["Authorization"].split(" ")[-1]
+            self.session = type(
+                "ReqSess", (), {"headers": {"Authorization": f"Bearer {issued}"}}
+            )()
+
+    monkeypatch.setattr(main.flm, "Flexilims", FakeFlmSession)
+
+    # First login for alice caches token with 0600 permissions
+    main.get_flexilims_session("proj", username="alice", password="pw")
+    token_file = fake_home / ".flexiznam" / "flexilims_token.yml"
+    assert (token_file.stat().st_mode & 0o777) == 0o600
+    saved = yaml.safe_load(token_file.read_text())
+    assert saved["username"] == "alice"
+    assert saved["token"] == "tok-alice-1"
+
+    # Reused for same user
+    main.get_flexilims_session("proj", username="alice", password="pw")
+    assert created_tokens[-1] == ("alice", {"Authorization": "Bearer tok-alice-1"})
+
+    # Different user ignores alice's token and overwrites (not appends)
+    main.get_flexilims_session("proj", username="bob", password="pw")
+    assert created_tokens[-1] == ("bob", None)
+    saved2 = yaml.safe_load(token_file.read_text())
+    assert saved2 == {
+        "token": "tok-bob-3",
+        "date": saved["date"],
+        "username": "bob",
+    }
+
+    # Cached None token triggers refresh instead of sending "Bearer None"
+    token_file.write_text(
+        yaml.safe_dump({"token": None, "date": saved["date"], "username": "bob"})
+    )
+    main.get_flexilims_session("proj", username="bob", password="pw")
+    assert created_tokens[-1] == ("bob", None)
