@@ -52,7 +52,7 @@ class CameraData(Dataset):
             for f in os.listdir(folder)
             if f.endswith(tuple(CameraData.VALID_EXTENSIONS))
         ]
-        metadata_files = [f for f in fnames if "_metadata." in f]
+        metadata_files = [f for f in fnames if re.search(r"_metadata\.(txt|yml)$", f)]
         if (not metadata_files) and enforce_validity:
             raise IOError("Cannot find metadata")
         timestamp_files = [f for f in fnames if f.endswith("_timestamps.csv")]
@@ -115,7 +115,7 @@ class CameraData(Dataset):
             metadata_file = [
                 f
                 for f in metadata_files
-                if re.match(rf"{camera_name}_metadata.[yml]?[txt]?", f)
+                if re.fullmatch(rf"{re.escape(camera_name)}_metadata\.(yml|txt)", f)
             ]
 
             if len(metadata_file) == 1:

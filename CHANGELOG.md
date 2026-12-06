@@ -8,6 +8,7 @@
 - `default_config`: add `"bonsai"`, `"neuropixel"`, and `"visstim"` to `DEFAULT_CONFIG["dataset_types"]`.
 - `main`: fix `flexilims_token.yml` append corruption on refresh (`seek(0)` + `truncate()`), enforce `0o600` permissions, and scope cached tokens by username.
 - `schema`: use `folder.name` instead of `folder.stem` for the default `folder_genealogy` in all dataset `from_folder` methods, so folder names containing dots (e.g. `BRAC7448.2d`) are no longer truncated.
+- `CameraData`: only accept `<camera>_metadata.txt` / `<camera>_metadata.yml` as metadata files. The previous pattern also matched files such as `cam_metadata.csv`, which could be picked instead of the real metadata file.
 
 ## v26.11.0
 

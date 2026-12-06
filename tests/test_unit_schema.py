@@ -95,3 +95,16 @@ def test_dotted_folder_names_preserved_across_all_subclasses(
         assert found, f"No dataset found for {cls.__name__}"
         ds = next(iter(found.values()))
         assert ds.genealogy[0] == "BRAC7448.2d", cls.__name__
+
+
+def test_camera_data_rejects_non_metadata_extensions(patched_params):
+    cam_dir = patched_params / "cam_dir"
+    cam_dir.mkdir()
+    (cam_dir / "cam_video.mp4").touch()
+    (cam_dir / "cam_timestamps.csv").touch()
+    (cam_dir / "cam_metadata.csv").touch()
+    (cam_dir / "cam_metadata.yml").touch()
+
+    found = CameraData.from_folder(cam_dir, is_raw=True, project="proj", verbose=False)
+    assert list(found.keys()) == ["cam"]
+    assert found["cam"].metadata_file == "cam_metadata.yml"
