@@ -229,3 +229,29 @@ def test_create_yaml_dict_dataset_yaml_has_no_project(monkeypatch, tmp_path):
     ds_yaml = _create_bonsai_level(monkeypatch, tmp_path, rec)
     assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto"
     assert "project" not in ds_yaml
+
+
+def test_parse_yaml_accepts_str_root_and_validates_out(monkeypatch, tmp_path):
+    root = tmp_path / "raw"
+    (root / "S20240101").mkdir(parents=True)
+    source = {
+        "root_folder": str(tmp_path / "old"),
+        "origin_name": "mouse1",
+        "project": "proj",
+        "children": {"S20240101": {"type": "session"}},
+    }
+    origin = pd.Series({"genealogy": ["mouse1"]})
+    monkeypatch.setattr(sync_data.flz, "get_flexilims_session", lambda **_: "sess")
+    monkeypatch.setattr(sync_data.flz, "get_entity", lambda **_: origin)
+    monkeypatch.setattr(
+        sync_data.Dataset, "from_folder", classmethod(lambda cls, *_, **__: {})
+    )
+
+    with pytest.raises(FileNotFoundError):
+        sync_data.parse_yaml(source, root_folder=str(tmp_path / "does_not_exist"))
+
+    parsed = sync_data.parse_yaml(source, root_folder=str(root))
+    assert parsed["root_folder"] == str(root)
+    # a root_folder different from the one in the yaml must not fail validation
+    parsed = sync_data.parse_yaml(source, root_folder=root)
+    assert parsed["root_folder"] == str(root)

@@ -140,7 +140,10 @@ def parse_yaml(
 
     if root_folder is None:
         root_folder = Path(yaml_data["root_folder"])
-    assert root_folder.is_dir(), f"Folder {root_folder} does not exist"
+    else:
+        root_folder = Path(root_folder)
+    if not root_folder.is_dir():
+        raise FileNotFoundError(f"Folder {root_folder} does not exist")
 
     if project is None:
         project = yaml_data["project"]
@@ -173,9 +176,8 @@ def parse_yaml(
         children=data,
         project=project,
     )
-    yaml_data, errors = check_yaml_validity(
-        yaml_data, root_folder, origin_name, project
-    )
+    if format_yaml:
+        out, _errors = check_yaml_validity(out, root_folder, origin_name, project)
 
     return out
 
