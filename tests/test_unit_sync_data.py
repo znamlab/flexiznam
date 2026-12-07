@@ -330,3 +330,71 @@ def test_upload_yaml_rejects_unknown_type(monkeypatch):
         )
     # children of X must not be uploaded under the previous sibling
     assert added_samples == []
+
+
+def _check_yaml_children(monkeypatch, tmp_path, dataset=None):
+    """Session > recording > bonsai dataset yaml children, with data on disk"""
+    raw_root = tmp_path / "raw"
+    ds_folder = raw_root / "proj" / "mouse1" / "S20240101" / "R182758_Proto"
+    ds_folder.mkdir(parents=True)
+    (ds_folder / "wf.bonsai").touch()
+    params = {
+        "project_ids": {"proj": "a" * 24},
+        "data_root": {"raw": str(raw_root), "processed": str(raw_root)},
+        "project_paths": {},
+        "dataset_types": ["bonsai"],
+        "enforce_dataset_types": False,
+    }
+    import flexiznam.main as main_mod
+    import flexiznam.schema.datasets as ds_mod
+
+    monkeypatch.setattr(sync_data.flz, "PARAMETERS", params)
+    monkeypatch.setattr(ds_mod, "PARAMETERS", params)
+    monkeypatch.setattr(main_mod, "PARAMETERS", params)
+    # root_folder for _check_recursively contains the session folder
+    (tmp_path / "mouse1" / "S20240101" / "R182758_Proto").mkdir(parents=True)
+    if dataset is None:
+        dataset = {
+            "type": "dataset",
+            "dataset_type": "bonsai",
+            "is_raw": "yes",
+            "path": "proj/mouse1/S20240101/R182758_Proto",
+            "genealogy": ["mouse1", "S20240101", "R182758_Proto", "wf"],
+            "extra_attributes": {"file": "wf.bonsai"},
+        }
+    return {
+        "S20240101": {
+            "type": "session",
+            "genealogy": ["mouse1", "S20240101"],
+            "children": {
+                "R182758_Proto": {
+                    "type": "recording",
+                    "genealogy": ["mouse1", "S20240101", "R182758_Proto"],
+                    "children": {"wf": dataset},
+                }
+            },
+        }
+    }
+
+
+def _check(children, tmp_path, **kwargs):
+    return sync_data._check_recursively(
+        children,
+        origin_genealogy=["mouse1"],
+        root_folder=tmp_path / "mouse1",
+        project="proj",
+        genealogy=[],
+        **kwargs,
+    )
+
+
+def test_check_recursively_clears_previous_errors(monkeypatch, tmp_path):
+    children = _check_yaml_children(monkeypatch, tmp_path)
+    session = children["S20240101"]
+    dataset = session["children"]["R182758_Proto"]["children"]["wf"]
+    # errors from a previous check, that have since been fixed
+    session["PATH_ERROR"] = "XXERRORXX folder does not exist"
+    dataset["GENEALOGY_ERROR"] = "XXERRORXX genealogy is not correct"
+    assert _check(children, tmp_path) == {}
+    assert "PATH_ERROR" not in session
+    assert "GENEALOGY_ERROR" not in dataset

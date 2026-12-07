@@ -576,6 +576,10 @@ def _check_recursively(
     root_folder = Path(root_folder)
 
     for child, child_dict in yaml_data.items():
+        # remove errors found by a previous check
+        for err_key in ERROR_KEYS:
+            child_dict.pop(err_key, None)
+
         fname = root_folder / Path(*genealogy) / child
         child_genealogy = genealogy + [child]
 
