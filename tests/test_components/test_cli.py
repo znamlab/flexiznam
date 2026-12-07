@@ -111,7 +111,7 @@ def test_upload(tmp_path):
     # now do the actual test
     result = runner.invoke(cli.yaml_to_flexilims, ["-s", err_yml, "-r", tmp_path])
     assert result.exit_code == 1
-    assert result.output == "Error: The yaml file still contains error. Fix it\n"
+    assert result.output.startswith("Error: The yaml file still contains errors.")
 
     result = runner.invoke(
         cli.yaml_to_flexilims, ["-s", out_yml, "--conflicts", "skip"]

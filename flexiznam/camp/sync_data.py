@@ -9,6 +9,7 @@ import pandas as pd
 import yaml
 
 import flexiznam as flz
+from flexiznam.errors import SyncYmlError
 from flexiznam.schema import Dataset
 
 
@@ -241,6 +242,34 @@ def check_yaml_validity(yaml_data, root_folder=None, origin_name=None, project=N
     return yaml_data, errors
 
 
+ERROR_KEYS = ("PATH_ERROR", "VALIDATION_ERROR", "GENEALOGY_ERROR")
+
+
+def _find_errors(data, location=()):
+    """Find error keys and XXERRORXX values in a nested yaml dict
+
+    Args:
+        data (dict, list or str): yaml data to check
+        location (tuple): keys leading to `data`, used for recursion
+
+    Returns:
+        list of tuples: keys leading to each error
+    """
+    found = []
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if key in ERROR_KEYS:
+                found.append(location + (key,))
+            else:
+                found.extend(_find_errors(value, location + (str(key),)))
+    elif isinstance(data, list):
+        for i, item in enumerate(data):
+            found.extend(_find_errors(item, location + (str(i),)))
+    elif isinstance(data, str) and data.startswith("XXERRORXX"):
+        found.append(location)
+    return found
+
+
 def upload_yaml(
     source_yaml,
     raw_data_folder=None,
@@ -274,6 +303,13 @@ def upload_yaml(
     else:
         assert isinstance(source_yaml, dict), "source_yaml must be a dict or a path"
         yaml_data = source_yaml
+
+    errors = _find_errors(yaml_data)
+    if errors:
+        locations = "\n".join(" > ".join(loc) for loc in errors)
+        raise SyncYmlError(
+            f"The yaml file still contains errors. Fix them first:\n{locations}"
+        )
 
     # first find the origin
 

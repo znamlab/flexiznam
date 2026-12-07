@@ -255,3 +255,50 @@ def test_parse_yaml_accepts_str_root_and_validates_out(monkeypatch, tmp_path):
     # a root_folder different from the one in the yaml must not fail validation
     parsed = sync_data.parse_yaml(source, root_folder=root)
     assert parsed["root_folder"] == str(root)
+
+
+def test_upload_yaml_rejects_yaml_with_errors(monkeypatch):
+    from flexiznam.errors import SyncYmlError
+
+    # must fail before any flexilims call
+    class NoFlexilims(Exception):
+        pass
+
+    def no_flexilims(**_):
+        raise NoFlexilims()
+
+    monkeypatch.setattr(sync_data.flz, "get_flexilims_session", no_flexilims)
+    monkeypatch.setattr(sync_data.flz, "get_entity", no_flexilims)
+
+    def upload(children):
+        sync_data.upload_yaml(
+            {"project": "proj", "origin_name": "mouse1", "children": children}
+        )
+
+    # error key, even without XXERRORXX value
+    with pytest.raises(SyncYmlError, match="still contains errors") as err:
+        upload({"S1": {"type": "session", "PATH_ERROR": ""}})
+    assert "S1 > PATH_ERROR" in str(err.value)
+    # XXERRORXX value in a nested level
+    with pytest.raises(SyncYmlError) as err:
+        upload(
+            {
+                "S1": {
+                    "type": "session",
+                    "children": {
+                        "R1": {
+                            "type": "recording",
+                            "protocol": "XXERRORXX PROTOCOL NOT SPECIFIED",
+                        }
+                    },
+                }
+            }
+        )
+    assert "S1 > children > R1 > protocol" in str(err.value)
+    # XXERRORXX value in a list
+    with pytest.raises(SyncYmlError) as err:
+        upload({"S1": {"type": "session", "genealogy": ["mouse1", "XXERRORXX"]}})
+    assert "S1 > genealogy > 1" in str(err.value)
+    # a clean yaml goes on to flexilims
+    with pytest.raises(NoFlexilims):
+        upload({"S1": {"type": "session", "genealogy": ["mouse1", "S1"]}})
