@@ -263,7 +263,7 @@ def process_yaml(source_yaml, target_yaml=None, overwrite=False, raw_data_folder
     try:
         parsed = camp.sync_data.parse_yaml(source_yaml, root_folder=raw_data_folder)
     except FileNotFoundError as err:
-        msg = "Cannot process yaml file. Could not access the data.\n%s" % err.args[0]
+        msg = "Cannot process yaml file. Could not access the data.\n%s" % str(err)
         raise click.ClickException(msg)
     with target_yaml.open("w") as yaml_file:
         yaml.safe_dump(parsed, yaml_file)
@@ -328,7 +328,7 @@ def check_flexilims_issues(
     ndf = utils.check_flexilims_names(
         flexilims_session, root_name=root_name, recursive=True
     )
-    pdf = utils.check_flexilims_paths(flexilims_session)
+    pdf = utils.check_flexilims_paths(flexilims_session, root_name=root_name)
     pdf = pdf.set_index("name")
     pdf["error_type"] = "path"
     if ndf is not None:
@@ -339,11 +339,14 @@ def check_flexilims_issues(
         bad = bad[bad > 1].index
         if len(bad):
             ndf["name_is_not_unique"] = 0
-            ndf.loc[ndf.index.isin(bad.index), "name_is_not_unique"] = 1
+            ndf.loc[ndf.index.isin(bad), "name_is_not_unique"] = 1
         df = pd.concat([pdf, ndf], axis=0)
     else:
         df = pdf
-    df.to_csv(target_file)
+    if target_file is not None:
+        df.to_csv(target_file)
+    else:
+        click.echo(df.to_csv())
     if add_path:
         print("Adding missing paths")
         utils.add_missing_paths(flexilims_session, root_name=root_name)
