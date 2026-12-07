@@ -229,6 +229,8 @@ class FlexiGui(tk.Tk):
         folder = filedialog.askdirectory(
             initialdir=self.root_folder.get(), title="Select directory to parse"
         )
+        if not folder:
+            return
         self.report(f"Parsing folder {folder}...")
         self.root_folder.set(folder)
         # try to guess if it's raw or processed
@@ -266,14 +268,16 @@ class FlexiGui(tk.Tk):
 
     def chg_root_folder(self):
         self.report("Changing root folder")
-        self.root_folder.set(
-            filedialog.askdirectory(
-                initialdir=self.root_folder.get(), title="Select root directory"
-            )
+        folder = filedialog.askdirectory(
+            initialdir=self.root_folder.get(), title="Select root directory"
         )
+        if folder:
+            self.root_folder.set(folder)
 
     def on_treeview_select(self, event):
         item = self.treeview.focus()
+        if not item or item not in self._entity_by_itemid:
+            return
         name, data = self._entity_by_itemid[item]
         self.report(f"Selected item: {name}")
         self.selected_item.set(name)
@@ -303,7 +307,7 @@ class FlexiGui(tk.Tk):
         self.report(f"Loading YAML file {filename}...")
         with open(filename, "r") as f:
             self.data = yaml.safe_load(f)
-        self.update_data()
+        self.update_data(remove_unchecked=False)
         self.report("Done")
 
     def update_data(self, name_to_select=None, remove_unchecked=True):
@@ -392,31 +396,25 @@ class FlexiGui(tk.Tk):
             return
 
         self.report("Validating data...")
-        self.update_data()
-        data, errors = flz.camp.sync_data.check_yaml_validity(self.get_checked_data())
+        checked_data = self.get_checked_data()
+        checked_data["project"] = self.project.get()
+        checked_data["origin_name"] = self.origin_name.get()
+        checked_data["root_folder"] = self.root_folder.get()
+        validated_data, errors = flz.camp.sync_data.check_yaml_validity(checked_data)
+        self.data = validated_data
+        self.update_data(remove_unchecked=False)
 
-        if self.contains_errors:
+        if errors or self.contains_errors:
             messagebox.showerror(
                 "Error",
                 "There are still errors. Please fix them before uploading",
             )
             return
 
-        data = dict(self.data)
-        # remove unchecked items
-        for item in self.treeview.get_children():
-            if not self.treeview.tag_has("checked", item):
-                name, _ = self._entity_by_itemid[item]
-                self.report(f"Removing item {name}")
-                data["children"].pop(name)
-
-        data["project"] = self.project.get()
-        data["root_folder"] = self.root_folder.get()
-
-        self.report("Validating data...")
+        self.report("Uploading data...")
         flz.camp.sync_data.upload_yaml(
-            source_yaml=data,
-            raw_data_folder=data["root_folder"],
+            source_yaml=validated_data,
+            raw_data_folder=validated_data["root_folder"],
             verbose=True,
             log_func=print,
             flexilims_session=None,
@@ -431,6 +429,8 @@ class FlexiGui(tk.Tk):
         if not text.strip():
             return
         item = self.treeview.focus()
+        if not item or item not in self._entity_by_itemid:
+            return
         name, original_data = self._entity_by_itemid[item]
         self.report(f"Updating item {name}")
         assert name == self.selected_item.get(), "Selected item does not match"
