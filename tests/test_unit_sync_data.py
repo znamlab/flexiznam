@@ -152,3 +152,73 @@ def test_create_yaml_dict_recording_and_session_regexes(monkeypatch, tmp_path):
     assert children["R182758"]["protocol"] == "XXERRORXX PROTOCOL NOT SPECIFIED"
     assert children["Retina"]["type"] == "sample"
     assert children["S"]["type"] == "sample"
+
+
+def _create_bonsai_level(
+    monkeypatch, tmp_path, level_folder, link_project=False, ds_subpath="."
+):
+    """Run _create_yaml_dict on a recording folder containing one bonsai dataset"""
+    if link_project:
+        # project folder is a symlink to a folder with another name
+        (tmp_path / "storage" / "real_name").mkdir(parents=True)
+        (tmp_path / "proj").symlink_to(tmp_path / "storage" / "real_name")
+    rec = tmp_path / "proj" / "mouse1" / "S20240101" / "R182758_Proto"
+    rec.mkdir(parents=True)
+    monkeypatch.chdir(rec.parent)
+
+    from flexiznam.schema.bonsai_data import BonsaiData
+
+    monkeypatch.setattr(
+        sync_data.flz,
+        "PARAMETERS",
+        {
+            "project_ids": {"proj": "a" * 24},
+            "data_root": {"raw": str(tmp_path), "processed": str(tmp_path)},
+            "project_paths": {},
+            "dataset_types": ["bonsai"],
+            "enforce_dataset_types": False,
+        },
+    )
+    # from_folder builds the dataset path from the folder it is given
+    ds = BonsaiData(
+        path=Path(level_folder) / ds_subpath,
+        is_raw=True,
+        genealogy=("R182758_Proto", "wf"),
+        extra_attributes={"file": "wf.bonsai"},
+        project="proj",
+    )
+    monkeypatch.setattr(
+        sync_data.Dataset,
+        "from_folder",
+        classmethod(lambda cls, *_, **__: {"wf": ds}),
+    )
+
+    out = {}
+    sync_data._create_yaml_dict(
+        Path(level_folder),
+        project="proj",
+        genealogy=("mouse1", "S20240101"),
+        format_yaml=True,
+        parent_dict=out,
+    )
+    return out["R182758_Proto"]["children"]["wf"]
+
+
+def test_create_yaml_dict_dataset_path_from_relative_folder(monkeypatch, tmp_path):
+    # relative folder, as given by `flexiznam create-yaml -s R182758_Proto`
+    ds_yaml = _create_bonsai_level(monkeypatch, tmp_path, "R182758_Proto")
+    assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto"
+
+
+def test_create_yaml_dict_dataset_path_keeps_symlinks(monkeypatch, tmp_path):
+    rec = tmp_path / "proj" / "mouse1" / "S20240101" / "R182758_Proto"
+    ds_yaml = _create_bonsai_level(monkeypatch, tmp_path, rec, link_project=True)
+    assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto"
+
+
+def test_create_yaml_dict_dataset_path_to_file_in_folder(monkeypatch, tmp_path):
+    # e.g. sequencing datasets point to a file inside the folder
+    ds_yaml = _create_bonsai_level(
+        monkeypatch, tmp_path, "R182758_Proto", ds_subpath="sample.fastq.gz"
+    )
+    assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto/sample.fastq.gz"

@@ -394,17 +394,13 @@ def _create_yaml_dict(
                 continue
             ds.genealogy = genealogy + list(ds.genealogy)
             if format_yaml:
-                # find path root
-                proot = Path(str(level_folder)[: -len(level_dict["path"])])
-                if (
-                    proot
-                    and (proot / level_dict["path"]).resolve() == level_folder.resolve()
-                ):
-                    ds.path = ds.path.relative_to(proot)
-                else:
+                try:
+                    rel_in_level = ds.path.resolve().relative_to(level_folder.resolve())
+                except ValueError as err:
                     raise RuntimeError(
-                        f"Path root {proot} not found for {level_folder}"
-                    )
+                        f"Dataset path {ds.path} is not inside {level_folder}"
+                    ) from err
+                ds.path = Path(level_dict["path"]) / rel_in_level
                 level_dict["children"][ds_name] = ds.format(mode="yaml")
                 # remove fields that are not needed
                 for field in ["origin_id", "project_id", "name"]:
