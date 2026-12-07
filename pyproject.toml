@@ -73,6 +73,7 @@ source = ["flexiznam"]
 
 [tool.check-manifest]
 ignore = [
+  "AGENTS.md",
   ".yaml",
   "uv.lock",
   "tox.ini",
