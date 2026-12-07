@@ -403,7 +403,7 @@ def _create_yaml_dict(
                 ds.path = Path(level_dict["path"]) / rel_in_level
                 level_dict["children"][ds_name] = ds.format(mode="yaml")
                 # remove fields that are not needed
-                for field in ["origin_id", "project_id", "name"]:
+                for field in ["origin_id", "project", "project_id", "name"]:
                     level_dict["children"][ds_name].pop(field, None)
                 level_dict["children"][ds_name]["path"] = str(
                     PurePosixPath(level_dict["children"][ds_name]["path"])

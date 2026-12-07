@@ -25,6 +25,7 @@
 - `camp.sync_data._create_yaml_dict`: `only_datasets` is now passed down the recursion. `parse_yaml` only looked for datasets in the top-level folders and created new yaml levels for all deeper subfolders, although its docstring says it "won't create nested levels".
 - `camp.sync_data._create_yaml_dict`: only folders named `R<HHMMSS>`, `R<HHMMSS>_<protocol>` or `R_<protocol>` are now recordings, and only `S<digits>` are sessions. Before, any folder starting with `R` (e.g. `Retina`) was a recording, and a bare `S` folder was a session. A recording without a protocol now gets the `XXERRORXX PROTOCOL NOT SPECIFIED` marker instead of an empty protocol.
 - `camp.sync_data._create_yaml_dict`: dataset paths are now built from the yaml path of the folder being scanned, instead of searching for the data root inside the folder path. The search failed with `RuntimeError: Path root ... not found` when the folder was given as a relative path, e.g. `flexiznam create-yaml -s S20240101` or the GUI default root folder `.`.
+- `camp.sync_data._create_yaml_dict`: the hexadecimal project id is no longer written in dataset entries of generated yaml files. The fields removed from the yaml listed `project_id`, but `Dataset.format` stores the id under `project`.
 
 ## v26.11.0
 

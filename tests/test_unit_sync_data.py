@@ -222,3 +222,10 @@ def test_create_yaml_dict_dataset_path_to_file_in_folder(monkeypatch, tmp_path):
         monkeypatch, tmp_path, "R182758_Proto", ds_subpath="sample.fastq.gz"
     )
     assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto/sample.fastq.gz"
+
+
+def test_create_yaml_dict_dataset_yaml_has_no_project(monkeypatch, tmp_path):
+    rec = tmp_path / "proj" / "mouse1" / "S20240101" / "R182758_Proto"
+    ds_yaml = _create_bonsai_level(monkeypatch, tmp_path, rec)
+    assert ds_yaml["path"] == "proj/mouse1/S20240101/R182758_Proto"
+    assert "project" not in ds_yaml
