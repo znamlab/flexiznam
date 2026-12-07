@@ -398,3 +398,29 @@ def test_check_recursively_clears_previous_errors(monkeypatch, tmp_path):
     assert _check(children, tmp_path) == {}
     assert "PATH_ERROR" not in session
     assert "GENEALOGY_ERROR" not in dataset
+
+
+def test_check_recursively_reports_invalid_datasets(monkeypatch, tmp_path):
+    children = _check_yaml_children(monkeypatch, tmp_path)
+    recording = children["S20240101"]["children"]["R182758_Proto"]
+    dataset = recording["children"]["wf"]
+    assert _check(children, tmp_path) == {}
+
+    # wrong genealogy is reported, not raised by Dataset.from_dataseries
+    dataset["genealogy"] = ["wrong"]
+    errors = _check(children, tmp_path)
+    assert len(errors) == 1
+    assert "GENEALOGY_ERROR" in dataset
+    assert "VALIDATION_ERROR" in dataset
+    # and fixed before validation with fixerrors
+    assert _check(children, tmp_path, fixerrors=True) == {}
+    assert dataset["genealogy"] == ["mouse1", "S20240101", "R182758_Proto", "wf"]
+
+    # missing extra_attributes is a validation error, not a KeyError
+    del dataset["extra_attributes"]
+    assert len(_check(children, tmp_path)) == 1
+    assert "VALIDATION_ERROR" in dataset
+
+    # empty `children:` in the yaml is loaded as None
+    recording["children"] = None
+    assert _check(children, tmp_path) == {}

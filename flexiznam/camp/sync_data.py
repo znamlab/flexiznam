@@ -9,7 +9,7 @@ import pandas as pd
 import yaml
 
 import flexiznam as flz
-from flexiznam.errors import SyncYmlError
+from flexiznam.errors import DatasetError, SyncYmlError
 from flexiznam.schema import Dataset
 
 
@@ -582,32 +582,40 @@ def _check_recursively(
 
         fname = root_folder / Path(*genealogy) / child
         child_genealogy = genealogy + [child]
+        expected_genealogy = list(origin_genealogy) + child_genealogy
+
+        if child_dict.get("genealogy") != expected_genealogy:
+            if fixerrors:
+                print(f"Fixing genealogy for {child}")
+                child_dict["genealogy"] = expected_genealogy
+            else:
+                child_dict["GENEALOGY_ERROR"] = "XXERRORXX genealogy is not correct"
+                errors[fname] = child_dict
 
         if child_dict["type"] != "dataset":
             if not fname.is_dir():
                 child_dict["PATH_ERROR"] = f"XXERRORXX folder {fname} does not exist"
                 errors[fname] = child_dict
         else:
-            data_series = pd.Series(child_dict)
-            for k, v in data_series.pop("extra_attributes").items():
-                data_series[k] = v
-            data_series.id = None
-            data_series.name = "_".join(origin_genealogy + child_genealogy)
-            ds = flz.Dataset.from_dataseries(data_series)
-            ds.project = project
-            msg = ds.is_valid(return_reason=True)
+            try:
+                attributes = {
+                    k: v
+                    for k, v in child_dict.items()
+                    if k != "extra_attributes" and k not in ERROR_KEYS
+                }
+                attributes.update(child_dict.get("extra_attributes") or {})
+                attributes["id"] = None
+                data_series = pd.Series(attributes, name="_".join(expected_genealogy))
+                ds = flz.Dataset.from_dataseries(data_series)
+                ds.project = project
+                msg = ds.is_valid(return_reason=True)
+            except (DatasetError, OSError, KeyError, TypeError, ValueError) as err:
+                msg = str(err)
             if msg:
                 child_dict["VALIDATION_ERROR"] = f"XXERRORXX {msg}"
                 errors[fname] = child_dict
 
-        if child_dict["genealogy"] != origin_genealogy + child_genealogy:
-            if fixerrors:
-                print(f"Fixing genealogy for {child}")
-                child_dict["genealogy"] = origin_genealogy + child_genealogy
-            else:
-                child_dict["GENEALOGY_ERROR"] = "XXERRORXX genealogy is not correct"
-                errors[fname] = child_dict
-        if "children" in child_dict:
+        if child_dict.get("children"):
             _check_recursively(
                 child_dict["children"],
                 origin_genealogy,
