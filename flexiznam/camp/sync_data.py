@@ -548,6 +548,8 @@ def _upload_yaml_dict(
                 )
             except OSError as e:
                 raise OSError(f"Error adding dataset {entity}: {e}")
+        else:
+            raise ValueError(f"Unknown entity type `{datatype}` for `{entity}`")
 
         _upload_yaml_dict(
             yaml_dict=children,

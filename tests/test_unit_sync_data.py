@@ -302,3 +302,31 @@ def test_upload_yaml_rejects_yaml_with_errors(monkeypatch):
     # a clean yaml goes on to flexilims
     with pytest.raises(NoFlexilims):
         upload({"S1": {"type": "session", "genealogy": ["mouse1", "S1"]}})
+
+
+def test_upload_yaml_rejects_unknown_type(monkeypatch):
+    origin = pd.Series({"id": "m1"})
+    added_samples = []
+    monkeypatch.setattr(sync_data.flz, "get_flexilims_session", lambda **_: "sess")
+    monkeypatch.setattr(sync_data.flz, "get_entity", lambda **_: origin)
+    monkeypatch.setattr(
+        sync_data.flz,
+        "add_experimental_session",
+        lambda **_: pd.Series({"id": "s1"}),
+    )
+    monkeypatch.setattr(
+        sync_data.flz, "add_sample", lambda **kw: added_samples.append(kw)
+    )
+    with pytest.raises(ValueError, match="Unknown entity type `typo` for `X`"):
+        sync_data.upload_yaml(
+            {
+                "project": "proj",
+                "origin_name": "mouse1",
+                "children": {
+                    "S20240101": {"type": "session"},
+                    "X": {"type": "typo", "children": {"sub": {"type": "sample"}}},
+                },
+            }
+        )
+    # children of X must not be uploaded under the previous sibling
+    assert added_samples == []
