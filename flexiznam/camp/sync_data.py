@@ -542,7 +542,7 @@ def _upload_yaml_dict(
                     is_raw=is_raw,
                     flexilims_session=flexilims_session,
                     dataset_name=entity,
-                    attributes=entity_data["extra_attributes"],
+                    attributes=entity_data.get("extra_attributes", {}),
                     strict_validation=False,
                     conflicts=conflicts,
                 )

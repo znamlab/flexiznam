@@ -31,6 +31,7 @@
 - `camp.sync_data.upload_yaml`: an entity with an unknown `type` now raises `ValueError`. Before, it was skipped but its children were uploaded under the previous sibling entity (or the upload crashed with `UnboundLocalError` if it was the first one).
 - `camp.sync_data.check_yaml_validity`: error markers from a previous check are now removed before checking again, so errors that have been fixed are no longer reported (and no longer block `upload_yaml`).
 - `camp.sync_data.check_yaml_validity`: datasets that cannot be loaded (e.g. wrong genealogy, missing `extra_attributes`) are now reported as `VALIDATION_ERROR` instead of crashing the check. The genealogy is checked first, so `fixerrors=True` fixes it before the dataset is validated, and an empty `children:` entry no longer crashes.
+- `camp.sync_data.upload_yaml`: a dataset without `extra_attributes` in the yaml no longer crashes with `KeyError`.
 
 ## v26.11.0
 

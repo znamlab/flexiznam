@@ -424,3 +424,32 @@ def test_check_recursively_reports_invalid_datasets(monkeypatch, tmp_path):
     # empty `children:` in the yaml is loaded as None
     recording["children"] = None
     assert _check(children, tmp_path) == {}
+
+
+def test_upload_yaml_dataset_without_extra_attributes(monkeypatch):
+    added = []
+    monkeypatch.setattr(sync_data.flz, "get_flexilims_session", lambda **_: "sess")
+    monkeypatch.setattr(
+        sync_data.flz, "get_entity", lambda **_: pd.Series({"id": "m1"})
+    )
+    monkeypatch.setattr(
+        sync_data.flz,
+        "add_dataset",
+        lambda **kw: added.append(kw) or pd.Series({"id": "d1"}),
+    )
+    sync_data.upload_yaml(
+        {
+            "project": "proj",
+            "origin_name": "mouse1",
+            "children": {
+                "ds": {
+                    "type": "dataset",
+                    "created": None,
+                    "dataset_type": "bonsai",
+                    "path": "proj/mouse1",
+                    "is_raw": "yes",
+                }
+            },
+        }
+    )
+    assert added[0]["attributes"] == {}
