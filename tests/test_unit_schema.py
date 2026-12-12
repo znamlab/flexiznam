@@ -260,3 +260,19 @@ def test_scanimage_parse_si_filename_multichannel_and_is_valid(
     )
     with pytest.raises(IOError, match="matched with 2 scanimage"):
         ScanimageData.from_folder(ds_dir, is_raw=True, project="proj", verbose=False)
+
+
+def test_scanimage_parse_si_filename_missing_metadata_raises(tmp_path, monkeypatch):
+    class FakeTiff:
+        is_scanimage = True
+        scanimage_metadata = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(scanimage_data, "TiffFile", lambda *_: FakeTiff())
+    with pytest.raises(IOError, match="Could not read ScanImage metadata"):
+        scanimage_data.parse_si_filename(tmp_path / "my_acq_00001.tif")

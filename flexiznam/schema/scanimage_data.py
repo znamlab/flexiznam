@@ -308,6 +308,8 @@ def parse_si_filename(path2file):
         return None
 
     # find if there are multiple files (i.e. frame per file is not inf)
+    if mdata is None:
+        raise IOError("Could not read ScanImage metadata of %s" % fname)
     try:
         frames_per_file = mdata["FrameData"]["SI.hScan2D.logFramesPerFile"]
     except KeyError:
