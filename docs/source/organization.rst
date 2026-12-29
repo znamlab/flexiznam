@@ -107,6 +107,9 @@ are respected:
   ``path`` (whose first segment is the project name) to a full local path.
 * On a :class:`Dataset` instance, the ``is_raw`` attribute selects the
   appropriate root and :py:attr:`Dataset.path_full` returns the full path.
+* For a row from a Flexilims dataframe, use
+  ``flexiznam.Dataset.path_from_dataseries(datasets.iloc[0])`` to get the same
+  full path without constructing a dataset or querying Flexilims again.
 
 Within raw and processed directories, subdirectories correspond to projects,
 which in turn contain subdirectories for individual mice.

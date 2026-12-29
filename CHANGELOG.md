@@ -6,6 +6,10 @@
 
 - Drop support for Python 3.10 (end-of-life): `requires-python` is now `>=3.11`, matching flexilims.
 
+### Main changes
+
+- `Dataset.path_from_dataseries(row)` resolves the full local path directly from a Flexilims dataset row (#86).
+
 ### Bugfix
 
 - `config_tools`: fix `_find_file` package config lookup path, create parent directories cleanly when `create_if_missing=True`, enforce `0o700`/`0o600` permissions on `~/.flexiznam`, `secret_password.yml`, and `flexilims_token.yml`, honor `allow_input=False` in `get_password`, guard empty YAML sections, and propagate `skip_checks` in `_recursive_update`.

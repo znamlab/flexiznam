@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+import flexiznam
+from flexiznam.errors import DatasetError
 from flexiznam.schema import (
     BonsaiData,
     CameraData,
@@ -146,6 +148,52 @@ def test_dataset_from_dataseries_ignores_nan_columns(patched_params):
     ds2 = Dataset.from_dataseries(df.loc["m1_wf2"])
     assert isinstance(ds2, BonsaiData)
     assert "only_on_first" not in ds2.extra_attributes
+
+
+@pytest.mark.parametrize("is_raw, root", [("yes", "raw"), ("NO", "processed")])
+def test_path_from_dataseries_matches_dataset(patched_params, tmp_path, is_raw, root):
+    roots = {"raw": tmp_path / "input", "processed": tmp_path / "output"}
+    flexiznam.PARAMETERS["project_paths"]["proj"] = roots
+    row = pd.Series(
+        {
+            "project": "a" * 24,
+            "path": "folder.v1/file.txt",
+            "is_raw": is_raw,
+            "dataset_type": "bonsai",
+            "genealogy": ["example"],
+        },
+        name="example",
+    )
+    expected = roots[root] / row["path"]
+    assert Dataset.from_dataseries(row).path_full == expected
+    assert Dataset.path_from_dataseries(row) == expected
+
+
+def test_path_from_dataseries_only_needs_path_fields(patched_params, tmp_path):
+    flexiznam.PARAMETERS["data_root"]["processed"] = str(tmp_path / "out")
+    row = pd.Series({"path": "proj/file.txt", "is_raw": False})
+    assert Dataset.path_from_dataseries(row) == tmp_path / "out" / "proj/file.txt"
+
+    row = pd.Series({"path": "proj/raw/file.txt", "is_raw": float("nan")})
+    assert Dataset.path_from_dataseries(row) == patched_params / "proj/raw/file.txt"
+
+    absolute = tmp_path / "already-rooted.txt"
+    assert Dataset.path_from_dataseries(pd.Series({"path": absolute})) == absolute
+
+
+def test_path_from_dataseries_rejects_incomplete_rows(patched_params):
+    with pytest.raises(DatasetError, match="path is missing"):
+        Dataset.path_from_dataseries(pd.Series({"path": pd.NA}))
+    with pytest.raises(DatasetError, match="Unknown project"):
+        Dataset.path_from_dataseries(pd.Series({"path": "proj", "project": "other"}))
+    with pytest.raises(DatasetError, match="Unknown project"):
+        Dataset.path_from_dataseries(pd.Series({"path": "other/file", "is_raw": True}))
+    with pytest.raises(DatasetError, match="Cannot guess"):
+        Dataset.path_from_dataseries(pd.Series({"path": "proj/file.txt"}))
+    with pytest.raises(DatasetError, match="yes.*no"):
+        Dataset.path_from_dataseries(
+            pd.Series({"path": "proj/file.txt", "is_raw": "?"})
+        )
 
 
 def test_csv_files_setters_preserve_dicts_and_visstim_is_valid(patched_params):

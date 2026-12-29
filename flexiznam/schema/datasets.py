@@ -143,6 +143,41 @@ class Dataset(object):
         return ds
 
     @staticmethod
+    def path_from_dataseries(dataseries: pd.Series) -> Path:
+        """Resolve a dataset row's full path without loading a Dataset.
+
+        Args:
+            dataseries: A Flexilims row with a ``path`` and an ``is_raw`` flag.
+                If ``project`` is missing, the first path component names the
+                project. A missing flag is inferred from the path as for a
+                Dataset. Absolute paths are returned unchanged.
+
+        Returns:
+            The local path under the project's raw or processed root.
+        """
+        value = dataseries.get("path")
+        path = Path() if pd.isna(value) else Path(value)
+        if not path.parts:
+            raise DatasetError("Dataset path is missing")
+        if path.is_absolute():
+            return path
+
+        project = dataseries.get("project")
+        if pd.isna(project):
+            project = path.parts[0]
+        if project not in PARAMETERS["project_ids"]:
+            project = flz.lookup_project(project, PARAMETERS)
+            if project is None:
+                raise DatasetError(
+                    "Unknown project name or ID. Please update config file"
+                )
+        is_raw = dataseries.get("is_raw")
+        if pd.isna(is_raw):
+            is_raw = None
+        raw = Dataset._resolve_is_raw(is_raw, path, project)
+        return flz.get_data_root("raw" if raw else "processed", project=project) / path
+
+    @staticmethod
     def from_origin(
         project=None,
         origin_type=None,
@@ -822,24 +857,29 @@ class Dataset(object):
 
         Valid values are 'yes' and 'no'. If set to None, try to guess from path and
         crash if it doesn't work"""
+        self._is_raw = self._resolve_is_raw(value, self.path, self.project)
+
+    @staticmethod
+    def _resolve_is_raw(value, path: Path, project) -> bool:
+        """Normalise a raw/processed flag or infer it from the configured paths."""
         if value is None:
             paths = PARAMETERS["data_root"]
-            if self.project in PARAMETERS["project_paths"]:
-                paths = PARAMETERS["project_paths"][self.project]
-            if Path(paths["raw"]) in self.path.parents:
+            if project in PARAMETERS["project_paths"]:
+                paths = PARAMETERS["project_paths"][project]
+            if Path(paths["raw"]) in path.parents:
                 value = "yes"
-            elif Path(paths["processed"]) in self.path.parents:
+            elif Path(paths["processed"]) in path.parents:
                 value = "no"
             else:
                 # try to guess from the path itself:
-                parts = [p.lower() for p in self.path.parts]
+                parts = [p.lower() for p in path.parts]
                 if "raw" in parts:
                     value = "yes"
                 elif "processed" in parts:
                     value = "no"
                 else:
                     raise DatasetError(
-                        f"Cannot guess `is_raw` for path {self.path}. "
+                        f"Cannot guess `is_raw` for path {path}. "
                         "Please specify it explicitly or update the config file."
                     )
         if isinstance(value, str):
@@ -851,7 +891,7 @@ class Dataset(object):
                 raise DatasetError("is_raw must be `yes` or `no`")
         else:
             value = bool(value)
-        self._is_raw = value
+        return value
 
     @property
     def path_root(self):
